@@ -48,6 +48,13 @@ numbers.Integral.register(IntLike)
     ("1.5s", "1.5s"),
     ("0.000000001s", "0.000000001s"),
     ("60.000s", "60s"),
+    ("00:05:00", "300s"),
+    (" 01:30:00\t", "5400s"),
+    ("1:02:03", "3723s"),
+    ("00:00:15.5", "15.5s"),
+    ("00:59:59.000000001", "3599.000000001s"),
+    ("100:00:00", "360000s"),
+    ("87660000:00:00", "315576000000s"),
     # Prometheus durations.
     ("5m", "300s"),
     ("1h", "3600s"),
@@ -90,6 +97,9 @@ def test_accepted_forms(value, expected):
 
 @pytest.mark.parametrize("value", [
     "", "5M", "5min", "1.5m", "1m1h", "5m5m", "s", "ms", "-5m", "1 h", "P5M", "1.0000000001s", "1e3",
+    "05:00", "1:2:3", "01:2:03", "01:02:3", "00:60:00", "00:00:60", "00:001:00", "00:00:001",
+    ":00:00", "00::00", "00:00:", "00:00:00:00", "00:00:00.", "00:00:00.0000000001", "00:00:15s",
+    "+00:00:01", "00:-01:00", "00:00:-01", "00: 05:00",
     True, None, [300], float("nan"), float("inf"), decimal.Decimal("NaN"), decimal.Decimal("Infinity"),
 ])
 def test_invalid_values_name_the_accepted_forms(value):
@@ -97,11 +107,13 @@ def test_invalid_values_name_the_accepted_forms(value):
         with pytest.raises(ValueError, match=r'"5m"') as err:
             convert(value)
         assert "invalid duration" in str(err.value)
+        assert "HH:MM:SS" in str(err.value)
 
 
 @pytest.mark.parametrize("value", [
     0, 0.0, -1, -0.5, "0", "-60", "0s", "-1.5s", "0m", "0.0s", decimal.Decimal(0), fractions.Fraction(-1, 2),
     datetime.timedelta(0), datetime.timedelta(seconds=-5),
+    "00:00:00", "-00:00:00", "-01:30:00", "-00:00:00.000000001",
 ])
 def test_requests_need_a_positive_duration(value):
     with pytest.raises(ValueError, match=r'must be positive.*"5m"'):
@@ -121,6 +133,11 @@ def test_requests_need_a_positive_duration(value):
     ("0", "0s"),
     ("-60", "-60s"),
     ("0m", "0s"),
+    ("00:00:00", "0s"),
+    ("-00:00:00", "0s"),
+    ("-01:30:00", "-5400s"),
+    (" -00:00:00.000000001 ", "-0.000000001s"),
+    ("-87660000:00:00", "-315576000000s"),
     (datetime.timedelta(seconds=-90), "-90s"),
 ])
 def test_normalize_duration_accepts_any_protobuf_duration(value, expected):
@@ -135,11 +152,16 @@ def test_out_of_range_is_rejected():
             convert("20000y")
         with pytest.raises(ValueError, match="10,000 years"):
             convert(1e300)
+        for value in ("87660000:00:00.000000001", "-87660000:00:00.000000001"):
+            with pytest.raises(ValueError, match="10,000 years"):
+                convert(value)
     with pytest.raises(ValueError, match="10,000 years"):
         normalize_duration("-315576000001s")
 
 
-@pytest.mark.parametrize("step", ["5m", "300s", "300", 300, decimal.Decimal(300), datetime.timedelta(minutes=5)])
+@pytest.mark.parametrize("step", [
+    "00:05:00", "5m", "300s", "300", 300, decimal.Decimal(300), datetime.timedelta(minutes=5),
+])
 def test_query_range_request_holds_step_in_seconds(step):
     request = QueryRangeRequest(query="up", step=step)
     assert request.step == "300s"

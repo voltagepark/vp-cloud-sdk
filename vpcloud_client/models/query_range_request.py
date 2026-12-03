@@ -38,8 +38,8 @@ class QueryRangeRequest(BaseModel):
     @field_validator('step', mode='before')
     @classmethod
     def durations_in_seconds(cls, value):
-        """Accepts seconds, a datetime.timedelta, "300s" or a Prometheus duration
-        such as "5m" or "1h30m", and holds it as seconds ("300s"), the form the API takes.
+        """Accepts seconds, a datetime.timedelta, "300s", HH:MM:SS ("00:05:00") or a Prometheus
+        duration such as "5m" or "1h30m", and holds it as seconds ("300s"), the form the API takes.
         A request's duration must be positive."""
         if value is None:
             return value

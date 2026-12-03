@@ -188,6 +188,7 @@ def test_org_wide_watch_has_no_cluster_and_changes_mode():
 
 @pytest.mark.parametrize("step, expected", [
     ("5m", "300s"), ("1m30s", "90s"), ("500ms", "0.5s"), ("1.5s", "1.5s"), ("300", "300s"), (2.5, "2.5s"),
+    ("00:05:00", "300s"),
     (datetime.timedelta(minutes=5), "300s"),
 ])
 def test_step_is_sent_in_seconds(step, expected):
@@ -292,10 +293,11 @@ def test_streams_ignore_an_unknown_env_region(no_region_env, monkeypatch):
     assert opened_base_urls(config()) == [ORD1] * 6
 
 
-def test_harbor_token_is_never_sent(monkeypatch):
+def test_harbor_token_is_never_sent(monkeypatch, tmp_path):
+    provider = vpcloud_client.credentials.CredentialProvider
+    monkeypatch.setattr(provider, "CREDENTIALS_FILE", tmp_path / "credentials")
     for k in ("VPCLOUD_CLIENT_ID", "VPCLOUD_CLIENT_SECRET", "VPCLOUD_OBSERVATORY_ACCESS_TOKEN"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("HOME", "/nonexistent")
     handler = Recorder(stream_response(end_stream()))
     stream = watch(vpcloud_client.Configuration(access_token="harbor-token"), "up", http=sync_http(handler))
     with pytest.raises(AuthenticationError):

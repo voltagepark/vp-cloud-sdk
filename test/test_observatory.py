@@ -111,7 +111,7 @@ def test_query_text_is_sent_as_given(wire):
     assert (json.loads(body) if isinstance(body, str) else body) == {"query": "up"}
 
 
-@pytest.mark.parametrize("step", ["5m", 300, datetime.timedelta(minutes=5)])
+@pytest.mark.parametrize("step", ["5m", "00:05:00", 300, datetime.timedelta(minutes=5)])
 def test_range_query_step_is_sent_in_seconds(wire, step):
     """The gateway takes a protobuf Duration ("300s") and answers "5m" with an error."""
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")

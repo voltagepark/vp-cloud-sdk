@@ -231,9 +231,10 @@ def watch(
         queries: one PromQL string, a list of them (named "q0", "q1", ...), or
             a {name: query} mapping. Each event carries its query's name.
         cluster_id: watch one cluster; omit to watch the whole organization.
-        step: evaluation interval: "30s", a Prometheus duration ("5m",
-            "1h30m"), seconds, or a datetime.timedelta. Omit for the server's
-            default.
+        step: evaluation interval: "30s", a Prometheus duration ("5m", "1h30m"),
+            HH:MM:SS ("00:05:00"), seconds, or a datetime.timedelta. The server
+            defaults to its configured minimum ("15s" by default) and rejects
+            shorter or non-whole-second steps with `invalid_argument`.
         mode: "samples" (every new point) or "changes" (series appearing and
             disappearing).
         cursor: resume from this cursor, for example a previous
