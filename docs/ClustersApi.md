@@ -19,19 +19,13 @@ Lists the clusters your organization owns, the regional endpoint that serves eac
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.observatory_v1_resolve_clusters_response import ObservatoryV1ResolveClustersResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Uses VPCLOUD_REGION's Observability endpoint (main host for sea1/dfw2 org metrics); set observatory_host to override.
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:

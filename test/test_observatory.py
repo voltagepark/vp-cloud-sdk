@@ -426,11 +426,27 @@ def test_refused_exchange_does_not_fall_back_to_the_credentials_file_token(wire,
     assert wire["requests"] == []
 
 
-def test_configs_without_client_credentials_are_unchanged(wire):
+def test_missing_and_partial_credentials_fail_before_any_request(wire):
     list_fleets(vpcloud_client.Configuration(access_token="harbor-token", region="sea1"))
-    list_fleets(vpcloud_client.Configuration(region="sea1"))
     assert wire["mints"] == []
-    assert [r["auth"] for r in wire["requests"]] == ["Bearer harbor-token", None]
+    assert [r["auth"] for r in wire["requests"]] == ["Bearer harbor-token"]
+
+    with pytest.raises(AuthenticationError, match="No credentials for the Voltage Park Cloud API"):
+        list_fleets(vpcloud_client.Configuration(region="sea1"))
+    with pytest.raises(AuthenticationError, match="client_id is set without client_secret"):
+        list_fleets(vpcloud_client.Configuration(client_id="cid", region="sea1"))
+    with pytest.raises(AuthenticationError, match="client_secret is set without client_id") as err:
+        list_fleets(vpcloud_client.Configuration(client_secret="s3cret-value", region="sea1"))
+    assert "s3cret-value" not in str(err.value)
+
+    with pytest.raises(AuthenticationError, match="client_id is set without client_secret"):
+        query(vpcloud_client.Configuration(client_id="cid"))
+    with pytest.raises(AuthenticationError, match="client_secret is set without client_id") as obs_err:
+        query(vpcloud_client.Configuration(client_secret="s3cret-value"))
+    assert "s3cret-value" not in str(obs_err.value)
+
+    assert len(wire["requests"]) == 1
+    assert wire["mints"] == []
 
 
 ORD1_OBS = "https://ord1.observatory.voltagepark.com"

@@ -31,20 +31,13 @@ Reports the state of your organization's 90-day audit export and, once it is `re
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.audit_log_export_status_response import AuditLogExportStatusResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -114,20 +107,13 @@ Returns the most recent audit events for the authenticated caller's organization
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.audit_log_list_response import AuditLogListResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -195,20 +181,13 @@ Starts preparing a downloadable archive of your organization's audit events for 
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.audit_log_export_status_response import AuditLogExportStatusResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:

@@ -606,7 +606,24 @@ class Configuration:
             }
         return auth
     
-    def _resolve_access_token(self) -> Optional[str]:
+    @staticmethod
+    def _check_partial_client_credentials(
+        client_id: Optional[str],
+        client_secret: Optional[str],
+    ) -> None:
+        """Raise AuthenticationError if only one of client_id or client_secret is set."""
+        if client_id and not client_secret:
+            raise AuthenticationError(
+                "client_id is set without client_secret: set client_secret "
+                "(or VPCLOUD_CLIENT_SECRET, or add client_secret to ~/.voltagepark/credentials)."
+            )
+        if client_secret and not client_id:
+            raise AuthenticationError(
+                "client_secret is set without client_id: set client_id "
+                "(or VPCLOUD_CLIENT_ID, or add client_id to ~/.voltagepark/credentials)."
+            )
+
+    def _resolve_access_token(self) -> str:
         """Resolve access token from credential chain.
         
         Priority:
@@ -615,8 +632,8 @@ class Configuration:
         3. Exchange client_id/secret for token via Auth0 (preferred over file access_token)
         4. Access token from credentials file, only when no client credentials are set
         
-        :return: Access token if available, None when no credentials are configured
-        :raises AuthenticationError: If client credentials are set but the exchange fails
+        :return: Access token (JWT)
+        :raises AuthenticationError: If credentials are missing, incomplete, or rejected
         :raises ValueError: If the token audience can't be told from the region or host
         """
         import os
@@ -631,8 +648,8 @@ class Configuration:
             return env_token
         
         # 3. Try to exchange client credentials for token (preferred over file access_token)
-        # Check if we have client credentials (from env vars, explicit, or file)
         client_id, client_secret = self._credential_provider.get_client_credentials()
+        self._check_partial_client_credentials(client_id, client_secret)
         if client_id and client_secret:
             region = self.region or Auth0TokenManager.region_for_host(self.host)
             if region is None:
@@ -669,7 +686,12 @@ class Configuration:
         if file_creds and file_creds.get("access_token"):
             return file_creds["access_token"]
         
-        return None
+        hint = self._credential_provider.credentials_file_hint()
+        raise AuthenticationError(
+            "No credentials for the Voltage Park Cloud API: set VPCLOUD_CLIENT_ID and "
+            "VPCLOUD_CLIENT_SECRET, pass client_id/client_secret or access_token, "
+            f"or add a [{self._profile}] profile to ~/.voltagepark/credentials{hint}."
+        )
 
     def _resolve_region(self) -> Optional[str]:
         """The region set by VPCLOUD_REGION, else by the credentials file profile."""
@@ -745,10 +767,14 @@ class Configuration:
             return env_token
 
         client_id, client_secret = self._credential_provider.get_client_credentials()
+        self._check_partial_client_credentials(client_id, client_secret)
         if not (client_id and client_secret):
+            hint = self._credential_provider.credentials_file_hint()
             raise AuthenticationError(
-                "No credentials for Observatory: set client_id and client_secret "
-                "(or VPCLOUD_CLIENT_ID / VPCLOUD_CLIENT_SECRET), or observatory_access_token"
+                "No credentials for Observatory: set VPCLOUD_CLIENT_ID and "
+                "VPCLOUD_CLIENT_SECRET, pass client_id/client_secret or "
+                "observatory_access_token, or add client_id and client_secret to "
+                f"~/.voltagepark/credentials{hint}."
             )
         domain = self.observatory_auth0_domain or Auth0TokenManager.observatory_auth0_domain(self.observatory_host)
         manager = self._observatory_token_managers.get(domain)
@@ -782,7 +808,7 @@ class Configuration:
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: 1.0.0\n"\
-               "SDK Package Version: 3.1.1".\
+               "SDK Package Version: 3.1.2".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self) -> List[HostSetting]:

@@ -56,8 +56,8 @@ def create_test_config(
     :param kwargs: Additional configuration parameters
     :return: Configuration instance for testing
     """
-    # Observatory operations fail closed without an Observatory token, even
-    # when only serialized, so test configurations carry one.
+    # Operations fail closed without tokens even when only serialized.
+    kwargs.setdefault("access_token", "test-access-token")
     kwargs.setdefault("observatory_access_token", "test-observatory-token")
     return Configuration(
         host="https://api.test.example.com",

@@ -626,3 +626,34 @@ def test_example_runs_end_to_end(monkeypatch, capsys):
     stdout = capsys.readouterr().out
     dumped = json.loads(stdout.split('\n\n', 1)[1])
     assert len(dumped['fleets']) == len(payload['fleets'])
+
+
+def test_example_runs_from_credentials_file(monkeypatch, tmp_path):
+    example_path = Path(__file__).resolve().parent.parent / 'example.py'
+    payload = to_wire(build_model(vpcloud_client.models.ListFleetsResponse))
+    response = _json_response(200, payload)
+    calls = []
+
+    creds_file = tmp_path / 'credentials'
+    creds_file.write_text('[default]\nclient_id = file-id\nclient_secret = file-secret\nregion = ord1\n')
+    for key in ('VPCLOUD_CLIENT_ID', 'VPCLOUD_CLIENT_SECRET', 'VPCLOUD_REGION', 'VPCLOUD_ACCESS_TOKEN'):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(credentials.CredentialProvider, 'CREDENTIALS_FILE', creds_file)
+    monkeypatch.setattr(
+        credentials.Auth0TokenManager,
+        'get_token',
+        lambda self, force_refresh=False: 'file-exchanged-token',
+    )
+    monkeypatch.setattr(
+        rest.RESTClientObject,
+        'request',
+        lambda self, *args, **kwargs: calls.append((args, kwargs)) or response,
+    )
+
+    runpy.run_path(str(example_path))
+
+    assert len(calls) == 1
+    (method, url), kwargs = calls[0]
+    assert method == 'GET'
+    assert url == 'https://api.ord1.voltagepark.com/v1/fleets'
+    assert kwargs['headers']['Authorization'] == 'Bearer file-exchanged-token'

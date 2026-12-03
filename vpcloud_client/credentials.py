@@ -156,6 +156,7 @@ class CredentialProvider:
         self._explicit_client_secret = client_secret
         self._profile = profile
         self._credentials_cache: Optional[Dict[str, str]] = None
+        self._credentials_file_status: Optional[str] = None
     
     def get_access_token(self) -> Optional[str]:
         """Get access token from explicit value, environment variable, or credentials file.
@@ -232,18 +233,21 @@ class CredentialProvider:
         if self._credentials_cache is not None:
             return self._credentials_cache
         
-        if not self.CREDENTIALS_FILE.exists():
-            self._credentials_cache = {}
-            return self._credentials_cache
-        
         try:
+            if not self.CREDENTIALS_FILE.exists():
+                self._credentials_cache = {}
+                self._credentials_file_status = None
+                return self._credentials_cache
+
             config = ConfigParser()
-            config.read(self.CREDENTIALS_FILE)
+            with open(self.CREDENTIALS_FILE) as credentials_file:
+                config.read_file(credentials_file)
             
             # Check if profile exists
             if not config.has_section(self._profile):
                 logger.debug(f"Profile '{self._profile}' not found in credentials file")
                 self._credentials_cache = {}
+                self._credentials_file_status = "missing_profile"
                 return self._credentials_cache
             
             creds = {}
@@ -260,11 +264,45 @@ class CredentialProvider:
                 pass
             
             self._credentials_cache = creds
+            self._credentials_file_status = (
+                None
+                if any(creds.get(key) for key in ("access_token", "client_id", "client_secret"))
+                else "empty_profile"
+            )
             return creds
-        except Exception as e:
-            logger.warning(f"Failed to read credentials file: {e}")
+        except FileNotFoundError:
             self._credentials_cache = {}
+            self._credentials_file_status = None
             return self._credentials_cache
+        except OSError as e:
+            logger.warning(f"Failed to read credentials file ({type(e).__name__})")
+            self._credentials_cache = {}
+            self._credentials_file_status = "read_error"
+            return self._credentials_cache
+        except Exception as e:
+            logger.warning(f"Failed to read credentials file ({type(e).__name__})")
+            self._credentials_cache = {}
+            self._credentials_file_status = "parse_error"
+            return self._credentials_cache
+
+    def credentials_file_hint(self) -> str:
+        """Return a safe hint when the credentials file exists but could not be used."""
+        self._load_credentials_file()
+        if self._credentials_file_status == "missing_profile":
+            return f" (profile {self._profile!r} not found in {self.CREDENTIALS_FILE})"
+        if self._credentials_file_status == "empty_profile":
+            return (
+                f" (profile {self._profile!r} in {self.CREDENTIALS_FILE} "
+                "contains no credentials)"
+            )
+        if self._credentials_file_status == "read_error":
+            return f" (could not read {self.CREDENTIALS_FILE}; check its permissions)"
+        if self._credentials_file_status == "parse_error":
+            return (
+                f" (could not parse {self.CREDENTIALS_FILE}; "
+                f"use INI sections like [{self._profile}])"
+            )
+        return ""
 
 
 class Auth0TokenManager:

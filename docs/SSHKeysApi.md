@@ -27,21 +27,14 @@ Returns 202 once the infrastructure service has accepted the work; the keys are 
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.add_fleet_ssh_key_request import AddFleetSSHKeyRequest
 from vpcloud_client.models.add_fleet_ssh_key_response import AddFleetSSHKeyResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -120,21 +113,14 @@ Register your SSH public key for secure access to fleet nodes. Once added, this 
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.create_ssh_key_request import CreateSSHKeyRequest
 from vpcloud_client.models.ssh_key import SSHKey
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -211,19 +197,12 @@ Remove an SSH key from your organization. The key will no longer be installed on
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -291,20 +270,13 @@ Get all SSH keys registered for your organization. These keys are automatically 
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.ssh_key import SSHKey
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -371,20 +343,13 @@ Nodes added to the fleet after this call can still pick the key up from the rese
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.remove_fleet_ssh_key_response import RemoveFleetSSHKeyResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:

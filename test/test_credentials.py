@@ -7,6 +7,7 @@
     Do not edit the class manually.
 """  # noqa: E501
 
+import logging
 import pytest
 import os
 import time
@@ -313,9 +314,118 @@ class TestConfigurationCredentials:
     @patch.dict(os.environ, {}, clear=True)
     @patch("vpcloud_client.credentials.Path.exists")
     def test_configuration_no_credentials(self, mock_exists):
-        """Test Configuration returns None when no credentials available."""
-        mock_exists.return_value = False  # Credentials file doesn't exist
+        """Test Configuration raises AuthenticationError when no credentials available."""
+        mock_exists.return_value = False
         config = Configuration()
-        token = config._resolve_access_token()
-        assert token is None
+        with pytest.raises(AuthenticationError, match="VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET"):
+            config._resolve_access_token()
+
+    @patch.dict(os.environ, {"VPCLOUD_CLIENT_ID": "only-id"}, clear=True)
+    @patch("vpcloud_client.credentials.Path.exists", return_value=False)
+    def test_configuration_partial_client_id_only_raises(self, _exists):
+        """Setting client_id without client_secret fails fast with a specific message."""
+        config = Configuration(region="sea1")
+        with pytest.raises(AuthenticationError, match="client_id is set without client_secret.*VPCLOUD_CLIENT_SECRET"):
+            config._resolve_access_token()
+
+    @patch.dict(os.environ, {"VPCLOUD_CLIENT_SECRET": "s3cret-value"}, clear=True)
+    @patch("vpcloud_client.credentials.Path.exists", return_value=False)
+    def test_configuration_partial_client_secret_only_raises_without_leaking_secret(self, _exists):
+        """Setting client_secret without client_id fails fast without echoing the secret."""
+        config = Configuration(region="sea1")
+        with pytest.raises(AuthenticationError, match="client_secret is set without client_id.*VPCLOUD_CLIENT_ID") as exc:
+            config._resolve_access_token()
+        assert "s3cret-value" not in str(exc.value)
+
+    @patch.dict(os.environ, {"VPCLOUD_CLIENT_ID": "only-id"}, clear=True)
+    def test_partial_client_credentials_do_not_fall_back_to_file_token(self):
+        """Partial client credentials fail closed instead of using a file access_token."""
+        config = Configuration(region="iad1")
+        config._credential_provider._credentials_cache = {"access_token": "file-token"}
+        with pytest.raises(AuthenticationError, match="client_id is set without client_secret"):
+            config._resolve_access_token()
+
+    def test_missing_profile_hint_when_credentials_file_exists(self, monkeypatch, tmp_path):
+        """A credentials file without the selected profile names the missing profile."""
+        creds_file = tmp_path / "credentials"
+        creds_file.write_text("[other]\nclient_id = cid\nclient_secret = sec\n")
+        for key in list(os.environ):
+            if key.startswith("VPCLOUD_"):
+                monkeypatch.delenv(key)
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        config = Configuration(profile="prod", region="sea1")
+        with pytest.raises(AuthenticationError, match="profile 'prod' not found"):
+            config._resolve_access_token()
+
+    def test_malformed_credentials_file_hint_never_leaks_secret(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        """A malformed credentials file reports a parse hint without leaking file lines."""
+        creds_file = tmp_path / "credentials"
+        creds_file.write_text("client_secret = s3cret-value\n")
+        for key in list(os.environ):
+            if key.startswith("VPCLOUD_"):
+                monkeypatch.delenv(key)
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        config = Configuration(region="sea1")
+        with caplog.at_level(logging.WARNING, logger="vpcloud_client.credentials"):
+            with pytest.raises(AuthenticationError, match="could not parse") as exc:
+                config._resolve_access_token()
+        assert "s3cret-value" not in str(exc.value)
+        assert "s3cret-value" not in caplog.text
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_unreadable_credentials_file_hint(self, monkeypatch, tmp_path):
+        """An unreadable credentials file reports a permissions hint."""
+        creds_file = tmp_path / "credentials"
+        creds_file.touch()
+        monkeypatch.setattr("builtins.open", Mock(side_effect=PermissionError))
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        config = Configuration(region="sea1")
+        with pytest.raises(
+            AuthenticationError, match="could not read.*check its permissions"
+        ):
+            config._resolve_access_token()
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_unreadable_credentials_dir_hint(self, monkeypatch, tmp_path):
+        """An unsearchable credentials directory reports a permissions hint."""
+        creds_file = tmp_path / "credentials"
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        monkeypatch.setattr(Path, "exists", Mock(side_effect=PermissionError))
+        config = Configuration(region="sea1")
+        with pytest.raises(
+            AuthenticationError, match="could not read.*check its permissions"
+        ):
+            config._resolve_access_token()
+        with pytest.raises(
+            AuthenticationError, match="could not read.*check its permissions"
+        ):
+            config._resolve_observatory_token()
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_disappearing_credentials_file_has_no_permissions_hint(
+        self, monkeypatch, tmp_path
+    ):
+        """A file removed between exists() and open() is treated as absent."""
+        creds_file = tmp_path / "credentials"
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        monkeypatch.setattr(Path, "exists", Mock(return_value=True))
+        monkeypatch.setattr("builtins.open", Mock(side_effect=FileNotFoundError))
+        config = Configuration(region="sea1")
+        with pytest.raises(AuthenticationError) as exc:
+            config._resolve_access_token()
+        assert "check its permissions" not in str(exc.value)
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_profile_without_credentials_hint(self, monkeypatch, tmp_path):
+        """A profile with only a region says that it contains no credentials."""
+        creds_file = tmp_path / "credentials"
+        creds_file.write_text("[default]\nregion = sea1\n")
+        monkeypatch.setattr(CredentialProvider, "CREDENTIALS_FILE", creds_file)
+        config = Configuration(region="sea1")
+        with pytest.raises(
+            AuthenticationError, match="profile 'default'.*contains no credentials"
+        ):
+            config._resolve_access_token()
 

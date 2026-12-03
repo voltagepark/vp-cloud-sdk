@@ -29,20 +29,13 @@ Get complete information about a specific fleet, including configuration, status
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.fleet import Fleet
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -110,20 +103,13 @@ Get detailed health information about fleet nodes, including connectivity and op
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.fleet_health_response import FleetHealthResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -192,20 +178,13 @@ Get the lifecycle history for a fleet, newest first: creation, status changes (i
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.fleet_history_response import FleetHistoryResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -278,20 +257,13 @@ Get all GPU fleets in your organization. Each fleet represents a cluster of GPU 
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.list_fleets_response import ListFleetsResponse
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (sea1, iad1, dfw2 or ord1) from env or ~/.voltagepark/credentials.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:

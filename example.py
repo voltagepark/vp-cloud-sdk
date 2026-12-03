@@ -1,17 +1,9 @@
-import os
 import json
 import vpcloud_client
 from vpcloud_client.rest import ApiException
 
-# Authenticate with your Application Principal's client ID and secret
-# The SDK will automatically exchange these for an access token
-# region is where your fleets are: sea1, iad1, dfw2 or ord1
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    region = os.environ.get("VPCLOUD_REGION"),
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"]
-)
+# Reads VPCLOUD_CLIENT_ID, VPCLOUD_CLIENT_SECRET, and VPCLOUD_REGION (or ~/.voltagepark/credentials).
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:

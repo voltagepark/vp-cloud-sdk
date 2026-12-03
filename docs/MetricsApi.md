@@ -22,20 +22,14 @@ Evaluates a PromQL query over one cluster's metrics at a single point in time. T
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.observatory_v1_query_response import ObservatoryV1QueryResponse
 from vpcloud_client.models.query_request import QueryRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Uses VPCLOUD_REGION's Observability endpoint (main host for sea1/dfw2 org metrics); set observatory_host to override.
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -97,20 +91,14 @@ Evaluates a PromQL query over one cluster's metrics across a time range, at a fi
 
 ```python
 import datetime
-import os
 import vpcloud_client
 from vpcloud_client.models.observatory_v1_query_range_response import ObservatoryV1QueryRangeResponse
 from vpcloud_client.models.query_range_request import QueryRangeRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Uses VPCLOUD_REGION's Observability endpoint (main host for sea1/dfw2 org metrics); set observatory_host to override.
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -172,20 +160,14 @@ Evaluates a PromQL query over all of your organization's metrics, including metr
 * Bearer (JWT) Authentication (bearerAuth):
 
 ```python
-import os
 import vpcloud_client
 from vpcloud_client.models.observatory_v1_query_response import ObservatoryV1QueryResponse
 from vpcloud_client.models.query_request import QueryRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Uses VPCLOUD_REGION's Observability endpoint (main host for sea1/dfw2 org metrics); set observatory_host to override.
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
@@ -245,20 +227,14 @@ Evaluates a PromQL query over all of your organization's metrics across a time r
 
 ```python
 import datetime
-import os
 import vpcloud_client
 from vpcloud_client.models.observatory_v1_query_range_response import ObservatoryV1QueryRangeResponse
 from vpcloud_client.models.query_range_request import QueryRangeRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Uses VPCLOUD_REGION's Observability endpoint (main host for sea1/dfw2 org metrics); set observatory_host to override.
-# The SDK exchanges your application's client credentials for an access token.
-# See configuration.py for a list of all supported configuration parameters.
-configuration = vpcloud_client.Configuration(
-    client_id = os.environ["VPCLOUD_CLIENT_ID"],
-    client_secret = os.environ["VPCLOUD_CLIENT_SECRET"],
-)
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
