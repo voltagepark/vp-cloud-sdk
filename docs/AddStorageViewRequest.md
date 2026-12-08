@@ -1,6 +1,6 @@
 # AddStorageViewRequest
 
-Request to add a new physical VAST storage view to a fleet's reservation. At least one quota field (`size`, `hardLimit`, or `softLimit`+`hardLimit`) is required. Accepted quota shapes: (1) `size` alone, (2) `hardLimit` alone (treated as an alias for `size`; the soft quota is then set to 90% automatically), or (3) `softLimit`+`hardLimit` together (or `softLimit`+`size`, since `size` and `hardLimit` are aliases). `softLimit` on its own is rejected. If both `size` and `hardLimit` are supplied they must be equal.
+Request to add a new physical VAST storage view to a fleet. At least one quota field (`size`, `hardLimit`, or `softLimit`+`hardLimit`) is required. Accepted quota shapes: (1) `size` alone, (2) `hardLimit` alone (treated as an alias for `size`; the soft quota is then set to 90% automatically), or (3) `softLimit`+`hardLimit` together (or `softLimit`+`size`, since `size` and `hardLimit` are aliases). `softLimit` on its own is rejected. If both `size` and `hardLimit` are supplied they must be equal.
 
 ## Properties
 

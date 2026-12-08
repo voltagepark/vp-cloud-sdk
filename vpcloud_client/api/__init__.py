@@ -9,6 +9,7 @@ from vpcloud_client.api.fleets_api import FleetsApi
 from vpcloud_client.api.kubernetes_api import KubernetesApi
 from vpcloud_client.api.kubernetes_audit_api import KubernetesAuditApi
 from vpcloud_client.api.logs_api import LogsApi
+from vpcloud_client.api.machine_images_api import MachineImagesApi
 from vpcloud_client.api.metrics_api import MetricsApi
 from vpcloud_client.api.monitoring_api import MonitoringApi
 from vpcloud_client.api.node_operations_api import NodeOperationsApi

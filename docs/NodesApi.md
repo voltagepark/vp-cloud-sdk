@@ -15,9 +15,9 @@ Method | HTTP request | Description
 
 Get consolidated node details
 
-Returns consolidated single-node details for the node-details page: base physical fields (publicIp only), advisory powerActionReadiness, and optional managed-service data. Org-scoped: the caller's JWT org must own the fleet and the node must belong to that fleet.
+Returns consolidated single-node details for the node-details page: base physical fields (publicIp only), advisory powerActionReadiness, and optional managed-service data. The fleet must belong to the caller's organization, and the node to that fleet.
 
-Net-new endpoint — does not replace GET /v1/fleets/{fleetId}/nodes/{nodeId}.
+This is separate from `GET /v1/fleets/{fleetId}/nodes/{nodeId}`, which still works.
 
 ### Example
 
@@ -222,10 +222,10 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | The node&#39;s last confirmed power state. |  * Retry-After - Seconds to wait before calling again while the power operation is still running. <br>  |
-**400** | Fleet has an invalid reservation ID, or nodeId is invalid |  -  |
-**404** | Fleet or node not found, or the fleet has no reservation yet |  -  |
+**400** | The fleet&#39;s configuration is invalid, or nodeId is invalid |  -  |
+**404** | Fleet or node not found, or the fleet has not been provisioned yet |  -  |
 **500** | Internal failure before the upstream call |  -  |
-**502** | Upstream infrastructure service returned an error, or the node&#39;s BMC is unreachable |  -  |
+**502** | The node&#39;s power controller returned an error or could not be reached |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

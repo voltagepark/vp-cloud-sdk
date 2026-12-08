@@ -12,7 +12,7 @@ Method | HTTP request | Description
 
 Queue a node power operation
 
-Queues a power transition on a node via its BMC. Valid transitions depend on the node's current power state. Requires the Administrator role. Requests from Users are rejected with 403. Unknown reset types are rejected with 400.
+Queues a power transition on a node. Valid transitions depend on the node's current power state. Requires the Administrator role. Requests from Users are rejected with 403. Unknown reset types are rejected with 400.
 
 ### Example
 
@@ -79,13 +79,13 @@ Name | Type | Description  | Notes
 **202** | Power operation accepted and queued. |  -  |
 **400** | Invalid request body or unknown resetType |  -  |
 **403** | Authenticated but the caller does not have the Administrator role |  -  |
-**404** | Fleet or node not found, or the fleet has no reservation yet |  -  |
-**409** | Requested transition conflicts with the node&#39;s current power state, or a request with the same Idempotency-Key is currently in progress |  -  |
+**404** | Fleet or node not found, or the fleet has not been provisioned yet |  -  |
+**409** | The request conflicts with the node&#39;s current state (for example, another power operation is queued or running), or a request with the same Idempotency-Key is still in progress. |  -  |
 **422** | Idempotency-Key already used with a different request body, method, path, or organization |  -  |
-**423** | Another power operation is already in progress on this node |  -  |
+**423** | Another operation is preventing power actions on this node. |  -  |
 **500** | Internal failure before the upstream call |  -  |
-**502** | Upstream infrastructure service returned an error, or the node&#39;s BMC is unreachable |  -  |
-**503** | Born-dead — the operation was recorded but the upstream BMC queue rejected it immediately. The response body contains the failure record. Clients may retry with a new Idempotency-Key. |  -  |
+**502** | The node&#39;s power controller returned an error or could not be reached |  -  |
+**503** | A 503 alone does not confirm failure. If the response includes an operationId, check the matching lastOperation on GET. Start a new operation with a new Idempotency-Key only if you confirm it is still needed. If the outcome is uncertain, retry the same request with the original key. After 24 hours, check the operation first: even the same key can run it again. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

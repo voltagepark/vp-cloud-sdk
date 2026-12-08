@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **node_id** | **str** | Node identifier. | 
 **reset_type** | **str** | Power action that was queued. One of &#x60;On&#x60;, &#x60;ForceOff&#x60;, &#x60;GracefulShutdown&#x60;, or &#x60;ForceRestart&#x60;. | 
-**power_state_before** | **str** | Live BMC power state read immediately before queueing the operation. | 
+**power_state_before** | **str** | The node&#39;s power state, read immediately before the operation was queued. | 
 **status** | **str** | Queue status for the requested operation. | 
 **operation_id** | **str** | Unique identifier for the power operation. Use this to track operation status via GET. | 
 

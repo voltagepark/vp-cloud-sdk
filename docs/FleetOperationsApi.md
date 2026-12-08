@@ -8,7 +8,7 @@ Method | HTTP request | Description
 
 
 # **modify_fleet_storage**
-> ModifyStorageResponse modify_fleet_storage(fleet_id, modify_storage_request)
+> ModifyStorageResponse modify_fleet_storage(fleet_id, modify_storage_request, idempotency_key=idempotency_key)
 
 Resize fleet storage
 
@@ -44,10 +44,11 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     api_instance = vpcloud_client.FleetOperationsApi(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     modify_storage_request = vpcloud_client.ModifyStorageRequest() # ModifyStorageRequest | 
+    idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
 
     try:
         # Resize fleet storage
-        api_response = api_instance.modify_fleet_storage(fleet_id, modify_storage_request)
+        api_response = api_instance.modify_fleet_storage(fleet_id, modify_storage_request, idempotency_key=idempotency_key)
         print("The response of FleetOperationsApi->modify_fleet_storage:\n")
         pprint(api_response)
     except Exception as e:
@@ -63,6 +64,7 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **fleet_id** | **str**| Fleet identifier | 
  **modify_storage_request** | [**ModifyStorageRequest**](ModifyStorageRequest.md)|  | 
+ **idempotency_key** | **str**| Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. | [optional] 
 
 ### Return type
 

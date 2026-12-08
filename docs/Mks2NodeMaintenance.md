@@ -1,6 +1,6 @@
 # Mks2NodeMaintenance
 
-Maintenance state of the node, read from the live Kubernetes node on every request. The `voltagepark.io/maintenance` taint keeps new pods off the node, and the `MaintenanceWindow` node condition pauses Voltage Park's per-node health alerts. Changes made outside this API (kubectl, automation, a hold expiring) show up on the next read.
+Maintenance state of the node, read from the live Kubernetes node on every request. The `voltagepark.io/maintenance` taint keeps new pods off the node, and the `MaintenanceWindow` node condition pauses per-node health alerts. Changes made outside this API (kubectl, automation, a hold expiring) show up on the next read.
 
 ## Properties
 

@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **created_at** | **int** | Timestamp when the fleet was created (milliseconds since epoch UTC) | 
 **updated_at** | **int** | Timestamp when the fleet was last updated (milliseconds since epoch UTC) | 
 **compute_type** | **str** | Type of compute resources | 
+**gpu_nodes** | [**FleetNodeList**](FleetNodeList.md) |  | [optional] 
 **minimum_footprint** | [**FleetComputeFootprint**](FleetComputeFootprint.md) |  | 
 **expandable_capacity** | [**ExpandableCapacity**](ExpandableCapacity.md) |  | [optional] 
 **infrastructure** | [**Infrastructure**](Infrastructure.md) |  | 

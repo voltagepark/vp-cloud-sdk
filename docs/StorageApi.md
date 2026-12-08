@@ -16,7 +16,7 @@ Method | HTTP request | Description
 
 Add a VAST storage view
 
-Adds a new physical VAST storage view (mount point with size/quota) to the fleet's reservation, optionally triggering VAST provisioning. Org-scoped: the caller's JWT org must own the fleet. Returns 202 with the freshly-added view carrying `state: "provisioning"`; callers should poll `GET /v1/fleets/{fleetId}/storage/views/{view}` until `state == "active"` to confirm provisioning completion.
+Adds a new physical VAST storage view (mount point with size/quota) to the fleet, optionally triggering VAST provisioning. The fleet must belong to the caller's organization. Returns 202 with the freshly-added view carrying `state: "provisioning"`; callers should poll `GET /v1/fleets/{fleetId}/storage/views/{view}` until `state == "active"` to confirm provisioning completion.
 
 ### Example
 
@@ -38,7 +38,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     api_instance = vpcloud_client.StorageApi(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     add_storage_view_request = vpcloud_client.AddStorageViewRequest() # AddStorageViewRequest | 
-    idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | **Idempotency Key for Safe Request Retries**  Optional but **strongly recommended** for all mutation operations (POST, PUT, PATCH, DELETE) to enable safe request retries.  **How It Works:** - Provide a unique key when making a request - The response is cached for 24 hours, including error responses, except a 5xx from a DELETE or PUT (see TTL below) - Retrying with the same key returns the cached response immediately; after an uncached DELETE or PUT 5xx, the request runs again - Prevents duplicate operations (e.g., creating the same resource twice for one request)  **Key Requirements:** - **You are responsible for ensuring uniqueness** across your requests - A key is bound to the organization and to the method and path of the request that first used it; reusing it from another organization or for a different method or path returns `422 Unprocessable Entity` - Maximum length: 255 characters - Any string format is accepted (UUID v4, ULID, custom identifiers, etc.) - Recommended: Use UUID v4 for guaranteed global uniqueness  **Key Generation (Recommended):** ```javascript // UUID v4 - Recommended for guaranteed uniqueness const idempotencyKey = crypto.randomUUID(); // Browser/Node.js 19+ // OR const idempotencyKey = uuidv4(); // using uuid library  // Alternative: Use your own unique identifier const idempotencyKey = `${userId}-${timestamp}-${nonce}`; const idempotencyKey = `order-${orderId}`; // If order ID is unique ```  **Retry Guidelines:** - **Network timeout/failure**: Retry with the **SAME key** to get cached result - **409 Conflict** (concurrent request): Wait 5 seconds, retry with **SAME key** - **422 Unprocessable Entity** (key already used with a different body, method, path, or organization): Use a **NEW key**, or resend the original request unchanged - **5xx Server Error**: For DELETE and PUT, retrying with the **SAME key** runs the request again. For POST and PATCH, the same key returns the cached error; use a **NEW key** to force a fresh attempt  **Response Behavior:** - First request: Processes normally, caches response for 24 hours (except a DELETE or PUT 5xx) - Duplicate requests: Returns cached response with original status code; after an uncached DELETE or PUT 5xx, processes the request again - Requests in-progress: Returns `409 Conflict` (retry after 5 seconds) - Key reuse: Returns `422 Unprocessable Entity` when the key was first used with a different body, method, path, or organization  **TTL (Time-To-Live):** - In-progress requests: 5 minutes (crash recovery) - Completed/failed requests: 24 hours (response caching; a 5xx from DELETE or PUT releases the key instead, unless the release itself fails) - Keys automatically expire and can be reused after TTL  **Best Practices:** 1. Generate key client-side before making the request 2. Store the key with your request context for retries 3. Use a new key for each distinct operation (not per retry) 4. Use UUID v4 format for guaranteed uniqueness 5. Maximum length: 255 characters  **Example Usage:** ```python import time import uuid import requests  def create_ssh_key_with_retry(ssh_key, max_retries=3):     # Generate key once for this operation     idempotency_key = str(uuid.uuid4())          for attempt in range(max_retries):         response = requests.post(             'https://api.sea1.voltagepark.com/v1/sshkeys',             json=ssh_key,             headers={                 'Authorization': f'Bearer {token}',                 'Idempotency-Key': idempotency_key # Same key for retries             }         )                  if response.status_code == 409: # Concurrent request             time.sleep(5) # Wait and retry             continue         return response # A POST 5xx is cached for this key; check state before retrying with a new key          raise Exception('Max retries exceeded') ``` (optional)
+    idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
 
     try:
         # Add a VAST storage view
@@ -58,7 +58,7 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **fleet_id** | **str**| Fleet identifier | 
  **add_storage_view_request** | [**AddStorageViewRequest**](AddStorageViewRequest.md)|  | 
- **idempotency_key** | **str**| **Idempotency Key for Safe Request Retries**  Optional but **strongly recommended** for all mutation operations (POST, PUT, PATCH, DELETE) to enable safe request retries.  **How It Works:** - Provide a unique key when making a request - The response is cached for 24 hours, including error responses, except a 5xx from a DELETE or PUT (see TTL below) - Retrying with the same key returns the cached response immediately; after an uncached DELETE or PUT 5xx, the request runs again - Prevents duplicate operations (e.g., creating the same resource twice for one request)  **Key Requirements:** - **You are responsible for ensuring uniqueness** across your requests - A key is bound to the organization and to the method and path of the request that first used it; reusing it from another organization or for a different method or path returns &#x60;422 Unprocessable Entity&#x60; - Maximum length: 255 characters - Any string format is accepted (UUID v4, ULID, custom identifiers, etc.) - Recommended: Use UUID v4 for guaranteed global uniqueness  **Key Generation (Recommended):** &#x60;&#x60;&#x60;javascript // UUID v4 - Recommended for guaranteed uniqueness const idempotencyKey &#x3D; crypto.randomUUID(); // Browser/Node.js 19+ // OR const idempotencyKey &#x3D; uuidv4(); // using uuid library  // Alternative: Use your own unique identifier const idempotencyKey &#x3D; &#x60;${userId}-${timestamp}-${nonce}&#x60;; const idempotencyKey &#x3D; &#x60;order-${orderId}&#x60;; // If order ID is unique &#x60;&#x60;&#x60;  **Retry Guidelines:** - **Network timeout/failure**: Retry with the **SAME key** to get cached result - **409 Conflict** (concurrent request): Wait 5 seconds, retry with **SAME key** - **422 Unprocessable Entity** (key already used with a different body, method, path, or organization): Use a **NEW key**, or resend the original request unchanged - **5xx Server Error**: For DELETE and PUT, retrying with the **SAME key** runs the request again. For POST and PATCH, the same key returns the cached error; use a **NEW key** to force a fresh attempt  **Response Behavior:** - First request: Processes normally, caches response for 24 hours (except a DELETE or PUT 5xx) - Duplicate requests: Returns cached response with original status code; after an uncached DELETE or PUT 5xx, processes the request again - Requests in-progress: Returns &#x60;409 Conflict&#x60; (retry after 5 seconds) - Key reuse: Returns &#x60;422 Unprocessable Entity&#x60; when the key was first used with a different body, method, path, or organization  **TTL (Time-To-Live):** - In-progress requests: 5 minutes (crash recovery) - Completed/failed requests: 24 hours (response caching; a 5xx from DELETE or PUT releases the key instead, unless the release itself fails) - Keys automatically expire and can be reused after TTL  **Best Practices:** 1. Generate key client-side before making the request 2. Store the key with your request context for retries 3. Use a new key for each distinct operation (not per retry) 4. Use UUID v4 format for guaranteed uniqueness 5. Maximum length: 255 characters  **Example Usage:** &#x60;&#x60;&#x60;python import time import uuid import requests  def create_ssh_key_with_retry(ssh_key, max_retries&#x3D;3):     # Generate key once for this operation     idempotency_key &#x3D; str(uuid.uuid4())          for attempt in range(max_retries):         response &#x3D; requests.post(             &#39;https://api.sea1.voltagepark.com/v1/sshkeys&#39;,             json&#x3D;ssh_key,             headers&#x3D;{                 &#39;Authorization&#39;: f&#39;Bearer {token}&#39;,                 &#39;Idempotency-Key&#39;: idempotency_key # Same key for retries             }         )                  if response.status_code &#x3D;&#x3D; 409: # Concurrent request             time.sleep(5) # Wait and retry             continue         return response # A POST 5xx is cached for this key; check state before retrying with a new key          raise Exception(&#39;Max retries exceeded&#39;) &#x60;&#x60;&#x60; | [optional] 
+ **idempotency_key** | **str**| Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. | [optional] 
 
 ### Return type
 
@@ -92,7 +92,7 @@ Name | Type | Description  | Notes
 
 Delete a VAST storage view
 
-Deletes a single physical VAST storage view by mount point. Org-scoped: the caller's JWT org must own the fleet.
+Deletes a single physical VAST storage view by mount point. The fleet must belong to the caller's organization.
 
 ### Example
 
@@ -161,7 +161,7 @@ void (empty response body)
 
 Get a VAST storage view
 
-Returns a single physical VAST storage view by mount point. Org-scoped: the caller's JWT org must own the fleet. The `state` field on the response is the source of truth for provisioning progress; poll this endpoint after a 202 from add/update until `state == "active"` (or `unhealthy` to fail fast).
+Returns a single physical VAST storage view by mount point. The fleet must belong to the caller's organization. The `state` field on the response is the source of truth for provisioning progress; poll this endpoint after a 202 from add/update until `state == "active"` (or `unhealthy` to fail fast).
 
 ### Example
 
@@ -233,7 +233,7 @@ Name | Type | Description  | Notes
 
 List VAST storage views
 
-Lists the physical VAST storage views (mount points and their quotas) provisioned for the fleet's reservation. Org-scoped: the caller's JWT org must own the fleet. Each returned view carries a `state` field; use it to confirm provisioning completion (poll until `state == "active"`). If the fleet exists but storage has not been materialized yet, returns 200 with `items: []` and `storagePending: true`.
+Lists the physical VAST storage views (mount points and their quotas) provisioned for the fleet. The fleet must belong to the caller's organization. Each returned view carries a `state` field; use it to confirm provisioning completion (poll until `state == "active"`). If the fleet exists but storage has not been materialized yet, returns 200 with `items: []` and `storagePending: true`.
 
 ### Example
 
@@ -289,8 +289,8 @@ Name | Type | Description  | Notes
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** | Storage views for the fleet&#39;s reservation. When the fleet exists but storage has not been materialized yet, &#x60;items&#x60; is empty and &#x60;storagePending&#x60; is true. |  -  |
-**400** | Fleet&#39;s stored reservation identifier is malformed |  -  |
+**200** | Storage views for the fleet. When the fleet exists but storage has not been materialized yet, &#x60;items&#x60; is empty and &#x60;storagePending&#x60; is true. |  -  |
+**400** | The fleet&#39;s storage configuration is invalid. Contact support. |  -  |
 **401** | Missing or invalid JWT |  -  |
 **404** | Fleet not found (or not owned by the caller&#39;s org) |  -  |
 **500** | Internal failure before the upstream call |  -  |
@@ -303,7 +303,7 @@ Name | Type | Description  | Notes
 
 Update a VAST storage view
 
-Updates the size/quota of a single physical VAST storage view by mount point. Org-scoped: the caller's JWT org must own the fleet. Returns 202 with the post-update view state.
+Updates the size/quota of a single physical VAST storage view by mount point. The fleet must belong to the caller's organization. Returns 202 with the post-update view state.
 
 ### Example
 

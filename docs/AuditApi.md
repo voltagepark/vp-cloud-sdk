@@ -24,7 +24,7 @@ Reports the state of your organization's 90-day audit export and, once it is `re
 
 **Format:** gzip-compressed NDJSON (`.ndjson.gz`) — one audit event per line, oldest first.
 
-**Note:** the returned `url` expires within minutes — download promptly, and call this endpoint again for a fresh URL if it lapses. The archive itself persists for the rest of the UTC day. Actions taken by Voltage Park support/admin staff are attributed to their own organization and are not included here.
+**Note:** the returned `url` expires within minutes — download promptly, and call this endpoint again for a fresh URL if it lapses. The archive itself persists for the rest of the UTC day. Actions taken by Lightning AI support staff are attributed to their own organization and are not included here.
 
 ### Example
 
@@ -100,7 +100,7 @@ Returns the most recent audit events for the authenticated caller's organization
 - Covers roughly the last 36 hours of activity. Older activity is available through the 90-day archive export.
 - No filtering or pagination yet.
 
-**Note:** Actions taken by Voltage Park support/admin staff are attributed to their own organization and are not included here.
+**Note:** Actions taken by Lightning AI support staff are attributed to their own organization and are not included here.
 
 ### Example
 

@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 **machine_image** | **str** | Machine image to use. On a Managed Kubernetes v2 fleet, an image whose name marks it as built for a different CPU architecture (amd64 or arm64) than the selected nodes is rejected. | 
 **ssh_users** | **List[str]** | List of SSH usernames from your organization&#39;s SSH key management. Each user&#39;s public keys will be added and a corresponding Linux user will be created on each node. | [optional] 
 **ssh_pub_keys** | **List[str]** | DEPRECATED: Use sshUsers instead. Raw keys for backward compatibility only. | [optional] 
-**sudo_access** | **str** | Controls sudo access for the SSH users the API creates on every node in the fleet (both sshUsers and the deprecated ssh-pub-keys path). When enabled, each API-managed user is granted passwordless sudo; when disabled, users are created without any API-managed sudo rule. Applies to standalone bare-metal fleets and is fixed at creation time. Defaults to enabled. | [optional] 
+**sudo_access** | **str** | Controls sudo access for the SSH users the API creates on every node in the fleet (both sshUsers and the deprecated ssh-pub-keys path). When enabled, each API-managed user is granted passwordless sudo; when disabled, users are created without any API-managed sudo rule. Applies to fleets without managed Kubernetes and is fixed at creation time. Defaults to enabled. | [optional] 
 
 ## Example
 

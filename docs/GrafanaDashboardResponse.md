@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **fleet_id** | **str** | Fleet identifier this dashboard monitors | 
 **dashboard_id** | **str** | Dashboard type identifier - different dashboards show different levels of detail | 
-**dashboard_url** | **str** | Direct link to view this dashboard in Grafana. Users authenticate via Auth0 SSO when opening the link. | 
+**dashboard_url** | **str** | Direct link to view this dashboard in Grafana. Users sign in with single sign-on when opening the link. | 
 **available** | **bool** | Indicates if the dashboard can be accessed. &#x60;false&#x60; means the fleet is not in ACTIVE state or monitoring is temporarily disabled. | 
 
 ## Example

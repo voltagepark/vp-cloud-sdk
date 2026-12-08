@@ -21,7 +21,7 @@ Returns monitoring dashboards for a specific fleet. Each fleet can have multiple
 
 **Important notes:**
 - Empty array means no monitoring is configured for this fleet
-- Users authenticate with Auth0 SSO when clicking dashboard links
+- Users sign in with single sign-on when opening a dashboard link
 - Dashboards automatically reflect current fleet state
 
 ### Example

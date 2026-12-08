@@ -1,6 +1,6 @@
 # Mks2NodeAlertSuppression
 
-The node's `MaintenanceWindow` condition, which pauses Voltage Park's per-node health alerts for the node until `until`. It opens when maintenance is declared through the platform API, closes when that maintenance is ended, and otherwise expires on its own. Absent when the node has no such condition.
+The node's `MaintenanceWindow` condition, which pauses per-node health alerts for the node until `until`. It opens when maintenance is declared through the platform API, closes when that maintenance is ended, and otherwise expires on its own. Absent when the node has no such condition.
 
 ## Properties
 

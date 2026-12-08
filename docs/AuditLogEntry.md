@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 **user_id** | **str** | Identifier of the user (token subject) who made the request, when available. | [optional] 
 **operation** | **str** | High-level operation name for the request (e.g., LIST_FLEETS, DELETE_FLEET). | 
 **method** | **str** | HTTP method of the request (e.g., GET, POST, DELETE). | 
-**route** | **str** | Matched route template for the request (e.g., &#39;GET /v1/fleets/{fleetId}&#39;). | 
+**route** | **str** | Matched route template for the request (e.g., &#x60;GET /v1/fleets/{fleetId}&#x60;). | 
 **status_code** | **int** | HTTP status code returned for the request. | 
 **auth_outcome** | **str** | Authorization outcome for the request (e.g., &#39;allowed&#39;, &#39;denied&#39;, &#39;unauthenticated&#39;). | [optional] 
 **client_ip** | **str** | Best-effort client IP address the request originated from, when available. | [optional] 

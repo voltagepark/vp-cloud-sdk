@@ -32,6 +32,7 @@ docs/FleetHistoryEvent.md
 docs/FleetHistoryResponse.md
 docs/FleetManagedBy.md
 docs/FleetNode.md
+docs/FleetNodeList.md
 docs/FleetNodeSpec.md
 docs/FleetOperationsApi.md
 docs/FleetStatus.md
@@ -49,6 +50,8 @@ docs/ListFleetsResponse.md
 docs/ListNodesResponse.md
 docs/LogsApi.md
 docs/LogsQueryRequest.md
+docs/MachineImage.md
+docs/MachineImagesApi.md
 docs/MetricsApi.md
 docs/Mks2AddonsHealth.md
 docs/Mks2ClusterHealth.md
@@ -155,6 +158,7 @@ test/test_fleet_history_event.py
 test/test_fleet_history_response.py
 test/test_fleet_managed_by.py
 test/test_fleet_node.py
+test/test_fleet_node_list.py
 test/test_fleet_node_spec.py
 test/test_fleet_operations_api.py
 test/test_fleet_status.py
@@ -172,6 +176,8 @@ test/test_list_fleets_response.py
 test/test_list_nodes_response.py
 test/test_logs_api.py
 test/test_logs_query_request.py
+test/test_machine_image.py
+test/test_machine_images_api.py
 test/test_metrics_api.py
 test/test_mks2_addons_health.py
 test/test_mks2_cluster_health.py
@@ -252,6 +258,7 @@ vpcloud_client/api/fleets_api.py
 vpcloud_client/api/kubernetes_api.py
 vpcloud_client/api/kubernetes_audit_api.py
 vpcloud_client/api/logs_api.py
+vpcloud_client/api/machine_images_api.py
 vpcloud_client/api/metrics_api.py
 vpcloud_client/api/monitoring_api.py
 vpcloud_client/api/node_operations_api.py
@@ -291,6 +298,7 @@ vpcloud_client/models/fleet_history_event.py
 vpcloud_client/models/fleet_history_response.py
 vpcloud_client/models/fleet_managed_by.py
 vpcloud_client/models/fleet_node.py
+vpcloud_client/models/fleet_node_list.py
 vpcloud_client/models/fleet_node_spec.py
 vpcloud_client/models/fleet_status.py
 vpcloud_client/models/get_fleet_health422_response.py
@@ -303,6 +311,7 @@ vpcloud_client/models/kubernetes_service_links.py
 vpcloud_client/models/list_fleets_response.py
 vpcloud_client/models/list_nodes_response.py
 vpcloud_client/models/logs_query_request.py
+vpcloud_client/models/machine_image.py
 vpcloud_client/models/mks2_addons_health.py
 vpcloud_client/models/mks2_cluster_health.py
 vpcloud_client/models/mks2_component_health.py

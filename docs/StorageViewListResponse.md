@@ -1,6 +1,6 @@
 # StorageViewListResponse
 
-The set of physical VAST storage views for a fleet's reservation.
+The set of physical VAST storage views for a fleet.
 
 ## Properties
 
