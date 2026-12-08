@@ -45,8 +45,8 @@ class Fleet(BaseModel):
     updated_at: StrictInt = Field(description="Timestamp when the fleet was last updated (milliseconds since epoch UTC)", alias="updatedAt")
     compute_type: StrictStr = Field(description="Type of compute resources", alias="computeType")
     gpu_nodes: Optional[FleetNodeList] = Field(default=None, alias="gpuNodes")
-    minimum_footprint: FleetComputeFootprint = Field(alias="minimumFootprint")
-    expandable_capacity: Optional[ExpandableCapacity] = Field(default=None, alias="expandableCapacity")
+    minimum_footprint: Optional[FleetComputeFootprint] = Field(default=None, description="Deprecated: read gpuNodes instead. Lists the same nodes and instance type as gpuNodes. Will be removed on January 22, 2027.", alias="minimumFootprint")
+    expandable_capacity: Optional[ExpandableCapacity] = Field(default=None, description="Deprecated and never set: a fleet's nodes are listed in gpuNodes, and gpuNodes.maxNodes is its maximum, if it has one. Will be removed on January 22, 2027.", alias="expandableCapacity")
     infrastructure: Infrastructure
     bootstrap: Bootstrap
     fleet_apps: Optional[FleetApps] = Field(default=None, alias="fleetApps")

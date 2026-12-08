@@ -90,12 +90,6 @@ class TestFleet(unittest.TestCase):
                 created_at = 1755817319000,
                 updated_at = 1755831319000,
                 compute_type = 'BARE_METAL',
-                minimum_footprint = vpcloud_client.models.fleet_compute_footprint.FleetComputeFootprint(
-                    gpu_nodes = vpcloud_client.models.fleet_node_spec.FleetNodeSpec(
-                        instance_type = 'h100-8x-bm', 
-                        replicas = 2, 
-                        reserved_nodes = ["g0386","g0387"], 
-                        nodes = [{"nodeName":"g0386","publicIp":"10.9.41.182","state":"ACTIVE"}], ), ),
                 infrastructure = vpcloud_client.models.infrastructure.Infrastructure(
                     network = 'infiniband', 
                     vast = [

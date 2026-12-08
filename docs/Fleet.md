@@ -15,8 +15,8 @@ Name | Type | Description | Notes
 **updated_at** | **int** | Timestamp when the fleet was last updated (milliseconds since epoch UTC) | 
 **compute_type** | **str** | Type of compute resources | 
 **gpu_nodes** | [**FleetNodeList**](FleetNodeList.md) |  | [optional] 
-**minimum_footprint** | [**FleetComputeFootprint**](FleetComputeFootprint.md) |  | 
-**expandable_capacity** | [**ExpandableCapacity**](ExpandableCapacity.md) |  | [optional] 
+**minimum_footprint** | [**FleetComputeFootprint**](FleetComputeFootprint.md) | Deprecated: read gpuNodes instead. Lists the same nodes and instance type as gpuNodes. Will be removed on January 22, 2027. | [optional] 
+**expandable_capacity** | [**ExpandableCapacity**](ExpandableCapacity.md) | Deprecated and never set: a fleet&#39;s nodes are listed in gpuNodes, and gpuNodes.maxNodes is its maximum, if it has one. Will be removed on January 22, 2027. | [optional] 
 **infrastructure** | [**Infrastructure**](Infrastructure.md) |  | 
 **bootstrap** | [**Bootstrap**](Bootstrap.md) |  | 
 **fleet_apps** | [**FleetApps**](FleetApps.md) |  | [optional] 
