@@ -36,12 +36,16 @@ class TestQueryRangeRequest(unittest.TestCase):
         if include_optional:
             return QueryRangeRequest(
                 end = '2023-01-15T01:30:15.010Z',
-                query = '',
+                query = 'up',
                 start = '2023-01-15T01:30:15.010Z',
-                step = ''
+                step = '60s'
             )
         else:
             return QueryRangeRequest(
+                end = '2023-01-15T01:30:15.010Z',
+                query = 'up',
+                start = '2023-01-15T01:30:15.010Z',
+                step = '60s',
         )
         """
 

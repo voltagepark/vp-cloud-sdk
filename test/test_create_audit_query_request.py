@@ -72,6 +72,8 @@ class TestCreateAuditQueryRequest(unittest.TestCase):
             )
         else:
             return CreateAuditQueryRequest(
+                end = '2023-01-15T01:30:15.010Z',
+                start = '2023-01-15T01:30:15.010Z',
         )
         """
 

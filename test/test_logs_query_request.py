@@ -37,11 +37,12 @@ class TestLogsQueryRequest(unittest.TestCase):
             return LogsQueryRequest(
                 end = '2023-01-15T01:30:15.010Z',
                 limit = 56,
-                query = '',
+                query = 'error',
                 start = '2023-01-15T01:30:15.010Z'
             )
         else:
             return LogsQueryRequest(
+                query = 'error',
         )
         """
 

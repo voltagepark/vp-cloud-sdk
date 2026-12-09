@@ -361,6 +361,14 @@ with vpcloud_client.ApiClient(configuration) as api_client:
         print(series.labels, [(sample.time, sample.value) for sample in series.samples])
 ```
 
+- For cluster-scoped calls, pass a nonblank `cluster_id`. Audit status, results
+  and cancellation also require a nonblank `query_id` (REST path IDs cannot be
+  `.` or `..`, or contain `/` or `\`). Tail always requires a cluster. Use
+  `query_org_metrics`, `query_org_metrics_range`, or `watch` without
+  `cluster_id` for organization-wide metrics.
+- Metrics and logs require a nonblank query. Range metrics also require `start`,
+  `end` and a positive `step`; audit query creation requires `start` and `end`.
+  Invalid inputs fail locally before an HTTP request.
 - Queries are PromQL (metrics) and LogsQL (logs), sent as written. Results are
   in Prometheus format; `vpcloud_client.results.decode_result` turns them into
   series and samples, and `decode_json_lines` decodes log lines and audit events.

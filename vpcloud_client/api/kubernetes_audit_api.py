@@ -16,7 +16,7 @@ from pydantic import validate_call, Field, StrictFloat, StrictStr, StrictInt
 from typing import Any, Dict, List, Optional, Tuple, Union
 from typing_extensions import Annotated
 
-from pydantic import Field, StrictInt, StrictStr
+from pydantic import Field, StrictInt, StrictStr, field_validator
 from typing import Optional
 from typing_extensions import Annotated
 from vpcloud_client.models.create_audit_query_request import CreateAuditQueryRequest
@@ -29,6 +29,7 @@ from vpcloud_client.models.observatory_v1_get_audit_query_results_response impor
 from vpcloud_client.api_client import ApiClient, RequestSerialized
 from vpcloud_client.api_response import ApiResponse
 from vpcloud_client.rest import RESTResponseType
+from vpcloud_client._validation import nonblank_path_arg
 
 
 class KubernetesAuditApi:
@@ -47,8 +48,8 @@ class KubernetesAuditApi:
     @validate_call
     def cancel_audit_query(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -66,7 +67,7 @@ class KubernetesAuditApi:
 
         Stops a queued or running query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -118,8 +119,8 @@ class KubernetesAuditApi:
     @validate_call
     def cancel_audit_query_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -137,7 +138,7 @@ class KubernetesAuditApi:
 
         Stops a queued or running query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -189,8 +190,8 @@ class KubernetesAuditApi:
     @validate_call
     def cancel_audit_query_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -208,7 +209,7 @@ class KubernetesAuditApi:
 
         Stops a queued or running query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -333,7 +334,7 @@ class KubernetesAuditApi:
     @validate_call
     def create_audit_query(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         create_audit_query_request: CreateAuditQueryRequest,
         _request_timeout: Union[
             None,
@@ -352,7 +353,7 @@ class KubernetesAuditApi:
 
         Starts a query over the cluster's Kubernetes audit log. Queries run asynchronously: poll getAuditQuery until the query has finished, then page through its events with getAuditQueryResults. Sending the same requestId again returns the same query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param create_audit_query_request: (required)
         :type create_audit_query_request: CreateAuditQueryRequest
@@ -404,7 +405,7 @@ class KubernetesAuditApi:
     @validate_call
     def create_audit_query_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         create_audit_query_request: CreateAuditQueryRequest,
         _request_timeout: Union[
             None,
@@ -423,7 +424,7 @@ class KubernetesAuditApi:
 
         Starts a query over the cluster's Kubernetes audit log. Queries run asynchronously: poll getAuditQuery until the query has finished, then page through its events with getAuditQueryResults. Sending the same requestId again returns the same query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param create_audit_query_request: (required)
         :type create_audit_query_request: CreateAuditQueryRequest
@@ -475,7 +476,7 @@ class KubernetesAuditApi:
     @validate_call
     def create_audit_query_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         create_audit_query_request: CreateAuditQueryRequest,
         _request_timeout: Union[
             None,
@@ -494,7 +495,7 @@ class KubernetesAuditApi:
 
         Starts a query over the cluster's Kubernetes audit log. Queries run asynchronously: poll getAuditQuery until the query has finished, then page through its events with getAuditQueryResults. Sending the same requestId again returns the same query.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param create_audit_query_request: (required)
         :type create_audit_query_request: CreateAuditQueryRequest
@@ -632,7 +633,7 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_coverage(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -650,7 +651,7 @@ class KubernetesAuditApi:
 
         Reports the time span the cluster's Kubernetes audit log covers, and any known gaps in it.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
@@ -699,7 +700,7 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_coverage_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -717,7 +718,7 @@ class KubernetesAuditApi:
 
         Reports the time span the cluster's Kubernetes audit log covers, and any known gaps in it.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
@@ -766,7 +767,7 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_coverage_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -784,7 +785,7 @@ class KubernetesAuditApi:
 
         Reports the time span the cluster's Kubernetes audit log covers, and any known gaps in it.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
@@ -903,8 +904,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         wait_seconds: Annotated[Optional[StrictInt], Field(description="Seconds to wait for the query to change state before answering, up to 20.")] = None,
         _request_timeout: Union[
             None,
@@ -923,7 +924,7 @@ class KubernetesAuditApi:
 
         Returns the query's state, statistics and coverage.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -978,8 +979,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         wait_seconds: Annotated[Optional[StrictInt], Field(description="Seconds to wait for the query to change state before answering, up to 20.")] = None,
         _request_timeout: Union[
             None,
@@ -998,7 +999,7 @@ class KubernetesAuditApi:
 
         Returns the query's state, statistics and coverage.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -1053,8 +1054,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         wait_seconds: Annotated[Optional[StrictInt], Field(description="Seconds to wait for the query to change state before answering, up to 20.")] = None,
         _request_timeout: Union[
             None,
@@ -1073,7 +1074,7 @@ class KubernetesAuditApi:
 
         Returns the query's state, statistics and coverage.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -1206,8 +1207,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query_results(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         page_size: Annotated[Optional[StrictInt], Field(description="Events per page, up to 1000. Defaults to 500.")] = None,
         page_token: Annotated[Optional[StrictStr], Field(description="The nextPageToken of the previous page. Omit it for the first page.")] = None,
         _request_timeout: Union[
@@ -1227,7 +1228,7 @@ class KubernetesAuditApi:
 
         Pages through the events of a query that has succeeded. Results stay readable for 24 hours.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -1285,8 +1286,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query_results_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         page_size: Annotated[Optional[StrictInt], Field(description="Events per page, up to 1000. Defaults to 500.")] = None,
         page_token: Annotated[Optional[StrictStr], Field(description="The nextPageToken of the previous page. Omit it for the first page.")] = None,
         _request_timeout: Union[
@@ -1306,7 +1307,7 @@ class KubernetesAuditApi:
 
         Pages through the events of a query that has succeeded. Results stay readable for 24 hours.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str
@@ -1364,8 +1365,8 @@ class KubernetesAuditApi:
     @validate_call
     def get_audit_query_results_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
-        query_id: Annotated[StrictStr, Field(description="The queryId that createAuditQuery returned.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
+        query_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="The queryId that createAuditQuery returned.")], nonblank_path_arg("query_id")],
         page_size: Annotated[Optional[StrictInt], Field(description="Events per page, up to 1000. Defaults to 500.")] = None,
         page_token: Annotated[Optional[StrictStr], Field(description="The nextPageToken of the previous page. Omit it for the first page.")] = None,
         _request_timeout: Union[
@@ -1385,7 +1386,7 @@ class KubernetesAuditApi:
 
         Pages through the events of a query that has succeeded. Results stay readable for 24 hours.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_id: The queryId that createAuditQuery returned. (required)
         :type query_id: str

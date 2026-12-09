@@ -18,8 +18,9 @@ import re  # noqa: F401
 import json
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from typing_extensions import Annotated
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -27,9 +28,16 @@ class QueryRequest(BaseModel):
     """
     QueryRequest
     """ # noqa: E501
-    query: Optional[StrictStr] = Field(default=None, description="PromQL, evaluated as sent.")
+    query: Annotated[str, Field(min_length=1, strict=True)] = Field(description="PromQL, evaluated as sent.")
     time: Optional[datetime] = None
     __properties: ClassVar[List[str]] = ["query", "time"]
+
+    @field_validator('query')
+    def query_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if not re.match(r"^\s*\S[\s\S]*$", value):
+            raise ValueError("query must not be blank")
+        return value
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -44,8 +52,8 @@ class QueryRequest(BaseModel):
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
-        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
-        return json.dumps(self.to_dict())
+        data = self.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return json.dumps(data)
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:

@@ -18,8 +18,9 @@ import re  # noqa: F401
 import json
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from typing_extensions import Annotated
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -29,9 +30,16 @@ class LogsQueryRequest(BaseModel):
     """ # noqa: E501
     end: Optional[datetime] = None
     limit: Optional[StrictInt] = Field(default=None, description="Maximum number of lines to return.")
-    query: Optional[StrictStr] = Field(default=None, description="LogsQL, evaluated as sent.")
+    query: Annotated[str, Field(min_length=1, strict=True)] = Field(description="LogsQL, evaluated as sent.")
     start: Optional[datetime] = None
     __properties: ClassVar[List[str]] = ["end", "limit", "query", "start"]
+
+    @field_validator('query')
+    def query_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if not re.match(r"^\s*\S[\s\S]*$", value):
+            raise ValueError("query must not be blank")
+        return value
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -46,8 +54,8 @@ class LogsQueryRequest(BaseModel):
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
-        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
-        return json.dumps(self.to_dict())
+        data = self.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return json.dumps(data)
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:

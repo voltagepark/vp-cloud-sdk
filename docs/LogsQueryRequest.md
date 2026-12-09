@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **end** | **datetime** |  | [optional] 
 **limit** | **int** | Maximum number of lines to return. | [optional] 
-**query** | **str** | LogsQL, evaluated as sent. | [optional] 
+**query** | **str** | LogsQL, evaluated as sent. | [required]
 **start** | **datetime** |  | [optional] 
 
 ## Example
@@ -15,8 +15,7 @@ Name | Type | Description | Notes
 ```python
 from vpcloud_client.models.logs_query_request import LogsQueryRequest
 
-# a LogsQueryRequest as JSON, with the properties above, for example from an API response
-json = "{}"
+json = '{"query": "error"}'
 # create an instance of LogsQueryRequest from a JSON string
 logs_query_request_instance = LogsQueryRequest.from_json(json)
 # print the JSON string representation of the object

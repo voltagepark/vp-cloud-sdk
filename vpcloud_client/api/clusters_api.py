@@ -21,6 +21,7 @@ from vpcloud_client.models.observatory_v1_resolve_clusters_response import Obser
 from vpcloud_client.api_client import ApiClient, RequestSerialized
 from vpcloud_client.api_response import ApiResponse
 from vpcloud_client.rest import RESTResponseType
+from vpcloud_client._validation import nonblank_path_arg
 
 
 class ClustersApi:

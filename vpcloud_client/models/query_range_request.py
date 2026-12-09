@@ -18,8 +18,9 @@ import re  # noqa: F401
 import json
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Any, ClassVar, Dict, List
+from typing_extensions import Annotated
 from pydantic import field_validator
 from vpcloud_client.durations import to_duration_seconds
 from typing import Optional, Set
@@ -29,11 +30,25 @@ class QueryRangeRequest(BaseModel):
     """
     QueryRangeRequest
     """ # noqa: E501
-    end: Optional[datetime] = None
-    query: Optional[StrictStr] = Field(default=None, description="PromQL, evaluated as sent.")
-    start: Optional[datetime] = None
-    step: Optional[StrictStr] = None
+    end: datetime
+    query: Annotated[str, Field(min_length=1, strict=True)] = Field(description="PromQL, evaluated as sent.")
+    start: datetime
+    step: Annotated[str, Field(min_length=1, strict=True)]
     __properties: ClassVar[List[str]] = ["end", "query", "start", "step"]
+
+    @field_validator('query')
+    def query_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if not re.match(r"^\s*\S[\s\S]*$", value):
+            raise ValueError("query must not be blank")
+        return value
+
+    @field_validator('step')
+    def step_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if not re.match(r"^\s*\S[\s\S]*$", value):
+            raise ValueError(r"must validate the regular expression /^\s*\S[\s\S]*$/")
+        return value
 
     @field_validator('step', mode='before')
     @classmethod
@@ -58,8 +73,8 @@ class QueryRangeRequest(BaseModel):
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
-        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
-        return json.dumps(self.to_dict())
+        data = self.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return json.dumps(data)
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:

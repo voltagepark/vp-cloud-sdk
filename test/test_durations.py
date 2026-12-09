@@ -163,28 +163,30 @@ def test_out_of_range_is_rejected():
     "00:05:00", "5m", "300s", "300", 300, decimal.Decimal(300), datetime.timedelta(minutes=5),
 ])
 def test_query_range_request_holds_step_in_seconds(step):
-    request = QueryRangeRequest(query="up", step=step)
+    request = QueryRangeRequest(**RANGE_FIELDS, step=step)
     assert request.step == "300s"
-    assert request.to_dict() == {"query": "up", "step": "300s"}
+    assert request.to_dict()["step"] == "300s"
+
+
+RANGE_FIELDS = {"query": "up", "start": "2026-01-01T00:00:00Z", "end": "2026-01-01T01:00:00Z"}
 
 
 def test_query_range_request_step_assignment_and_from_dict():
-    request = QueryRangeRequest(query="up")
-    assert request.step is None and "step" not in request.to_dict()
+    request = QueryRangeRequest(**RANGE_FIELDS, step=30)
     request.step = "1h"
     assert request.step == "3600s"
-    assert QueryRangeRequest.from_dict({"query": "up", "step": "500ms"}).step == "0.5s"
+    assert QueryRangeRequest.from_dict(dict(RANGE_FIELDS, step="500ms")).step == "0.5s"
 
 
 @pytest.mark.parametrize("step", [0, -60, "0s", "-5s", datetime.timedelta(seconds=-1)])
 def test_query_range_request_needs_a_positive_step(step):
     with pytest.raises(pydantic.ValidationError, match=r'must be positive.*"5m"'):
-        QueryRangeRequest(query="up", step=step)
+        QueryRangeRequest(**RANGE_FIELDS, step=step)
 
 
 def test_query_range_request_rejects_an_invalid_step():
     with pytest.raises(pydantic.ValidationError, match=r'invalid duration .*"5m"'):
-        QueryRangeRequest(query="up", step="5 minutes")
+        QueryRangeRequest(**RANGE_FIELDS, step="5 minutes")
 
 
 def _duration_models():

@@ -5,7 +5,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**query** | **str** | PromQL, evaluated as sent. | [optional] 
+**query** | **str** | PromQL, evaluated as sent. | [required]
 **time** | **datetime** |  | [optional] 
 
 ## Example
@@ -13,8 +13,7 @@ Name | Type | Description | Notes
 ```python
 from vpcloud_client.models.query_request import QueryRequest
 
-# a QueryRequest as JSON, with the properties above, for example from an API response
-json = "{}"
+json = '{"query": "up"}'
 # create an instance of QueryRequest from a JSON string
 query_request_instance = QueryRequest.from_json(json)
 # print the JSON string representation of the object

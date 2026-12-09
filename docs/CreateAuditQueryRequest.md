@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **api_groups** | **List[str]** |  | [optional] 
 **audit_ids** | **List[str]** |  | [optional] 
-**end** | **datetime** |  | [optional] 
+**end** | **datetime** |  | [required]
 **names** | **List[str]** | Keep only events on objects with one of these names. | [optional] 
 **namespaces** | **List[str]** | Keep only events in one of these namespaces. | [optional] 
 **order** | [**ObservatoryV1AuditOrder**](ObservatoryV1AuditOrder.md) |  | [optional] 
@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 **response_codes** | **List[int]** |  | [optional] 
 **source_ips** | **List[str]** |  | [optional] 
 **stages** | **List[str]** |  | [optional] 
-**start** | **datetime** |  | [optional] 
+**start** | **datetime** |  | [required]
 **usernames** | **List[str]** | Keep only events by one of these users. | [optional] 
 **verbs** | **List[str]** | Keep only events with one of these verbs, for example \&quot;delete\&quot;. | [optional] 
 
@@ -25,8 +25,7 @@ Name | Type | Description | Notes
 ```python
 from vpcloud_client.models.create_audit_query_request import CreateAuditQueryRequest
 
-# a CreateAuditQueryRequest as JSON, with the properties above, for example from an API response
-json = "{}"
+json = '{"start": "2026-01-01T00:00:00Z", "end": "2026-01-01T01:00:00Z"}'
 # create an instance of CreateAuditQueryRequest from a JSON string
 create_audit_query_request_instance = CreateAuditQueryRequest.from_json(json)
 # print the JSON string representation of the object

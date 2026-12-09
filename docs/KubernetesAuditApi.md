@@ -35,7 +35,7 @@ configuration = vpcloud_client.Configuration()
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.KubernetesAuditApi(api_client)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
 
     try:
@@ -54,8 +54,8 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
- **query_id** | **str**| The queryId that createAuditQuery returned. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
+ **query_id** | **str**| The queryId that createAuditQuery returned. | [required, nonblank]
 
 ### Return type
 
@@ -105,7 +105,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.KubernetesAuditApi(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     create_audit_query_request = vpcloud_client.CreateAuditQueryRequest(start=now - datetime.timedelta(hours=1), end=now, verbs=['delete']) # CreateAuditQueryRequest | 
 
     try:
@@ -124,7 +124,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
  **create_audit_query_request** | [**CreateAuditQueryRequest**](CreateAuditQueryRequest.md)|  | 
 
 ### Return type
@@ -172,7 +172,7 @@ configuration = vpcloud_client.Configuration()
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.KubernetesAuditApi(api_client)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
 
     try:
         # Get audit log coverage
@@ -190,7 +190,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
 
 ### Return type
 
@@ -237,7 +237,7 @@ configuration = vpcloud_client.Configuration()
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.KubernetesAuditApi(api_client)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
     wait_seconds = 56 # int | Seconds to wait for the query to change state before answering, up to 20. (optional)
 
@@ -257,8 +257,8 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
- **query_id** | **str**| The queryId that createAuditQuery returned. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
+ **query_id** | **str**| The queryId that createAuditQuery returned. | [required, nonblank]
  **wait_seconds** | **int**| Seconds to wait for the query to change state before answering, up to 20. | [optional] 
 
 ### Return type
@@ -306,7 +306,7 @@ configuration = vpcloud_client.Configuration()
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.KubernetesAuditApi(api_client)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
     page_size = 56 # int | Events per page, up to 1000. Defaults to 500. (optional)
     page_token = 'page_token_example' # str | The nextPageToken of the previous page. Omit it for the first page. (optional)
@@ -327,8 +327,8 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
- **query_id** | **str**| The queryId that createAuditQuery returned. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
+ **query_id** | **str**| The queryId that createAuditQuery returned. | [required, nonblank]
  **page_size** | **int**| Events per page, up to 1000. Defaults to 500. | [optional] 
  **page_token** | **str**| The nextPageToken of the previous page. Omit it for the first page. | [optional] 
 

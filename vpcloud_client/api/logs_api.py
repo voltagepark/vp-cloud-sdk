@@ -16,7 +16,7 @@ from pydantic import validate_call, Field, StrictFloat, StrictStr, StrictInt
 from typing import Any, Dict, List, Optional, Tuple, Union
 from typing_extensions import Annotated
 
-from pydantic import Field, StrictStr
+from pydantic import Field, field_validator
 from typing_extensions import Annotated
 from vpcloud_client.models.logs_query_request import LogsQueryRequest
 from vpcloud_client.models.observatory_v1_logs_query_response import ObservatoryV1LogsQueryResponse
@@ -24,6 +24,7 @@ from vpcloud_client.models.observatory_v1_logs_query_response import Observatory
 from vpcloud_client.api_client import ApiClient, RequestSerialized
 from vpcloud_client.api_response import ApiResponse
 from vpcloud_client.rest import RESTResponseType
+from vpcloud_client._validation import nonblank_path_arg
 
 
 class LogsApi:
@@ -42,7 +43,7 @@ class LogsApi:
     @validate_call
     def query_logs(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         logs_query_request: LogsQueryRequest,
         _request_timeout: Union[
             None,
@@ -61,7 +62,7 @@ class LogsApi:
 
         Runs a LogsQL query over one cluster's logs and returns the matching lines.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param logs_query_request: (required)
         :type logs_query_request: LogsQueryRequest
@@ -113,7 +114,7 @@ class LogsApi:
     @validate_call
     def query_logs_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         logs_query_request: LogsQueryRequest,
         _request_timeout: Union[
             None,
@@ -132,7 +133,7 @@ class LogsApi:
 
         Runs a LogsQL query over one cluster's logs and returns the matching lines.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param logs_query_request: (required)
         :type logs_query_request: LogsQueryRequest
@@ -184,7 +185,7 @@ class LogsApi:
     @validate_call
     def query_logs_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         logs_query_request: LogsQueryRequest,
         _request_timeout: Union[
             None,
@@ -203,7 +204,7 @@ class LogsApi:
 
         Runs a LogsQL query over one cluster's logs and returns the matching lines.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param logs_query_request: (required)
         :type logs_query_request: LogsQueryRequest

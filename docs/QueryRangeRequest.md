@@ -5,18 +5,17 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**end** | **datetime** |  | [optional] 
-**query** | **str** | PromQL, evaluated as sent. | [optional] 
-**start** | **datetime** |  | [optional] 
-**step** | **str** |  | [optional] 
+**end** | **datetime** |  | [required]
+**query** | **str** | PromQL, evaluated as sent. | [required]
+**start** | **datetime** |  | [required]
+**step** | **str** |  | [required]
 
 ## Example
 
 ```python
 from vpcloud_client.models.query_range_request import QueryRangeRequest
 
-# a QueryRangeRequest as JSON, with the properties above, for example from an API response
-json = "{}"
+json = '{"query": "up", "start": "2026-01-01T00:00:00Z", "end": "2026-01-01T01:00:00Z", "step": "60s"}'
 # create an instance of QueryRangeRequest from a JSON string
 query_range_request_instance = QueryRangeRequest.from_json(json)
 # print the JSON string representation of the object

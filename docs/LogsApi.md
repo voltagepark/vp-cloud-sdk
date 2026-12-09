@@ -34,7 +34,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.LogsApi(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     logs_query_request = vpcloud_client.LogsQueryRequest(query='error', start=now - datetime.timedelta(hours=1), end=now, limit=100) # LogsQueryRequest | 
 
     try:
@@ -53,7 +53,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
  **logs_query_request** | [**LogsQueryRequest**](LogsQueryRequest.md)|  | 
 
 ### Return type

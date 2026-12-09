@@ -30,7 +30,7 @@ class CreateAuditQueryRequest(BaseModel):
     """ # noqa: E501
     api_groups: Optional[List[StrictStr]] = Field(default=None, alias="apiGroups")
     audit_ids: Optional[List[StrictStr]] = Field(default=None, alias="auditIds")
-    end: Optional[datetime] = None
+    end: datetime
     names: Optional[List[StrictStr]] = Field(default=None, description="Keep only events on objects with one of these names.")
     namespaces: Optional[List[StrictStr]] = Field(default=None, description="Keep only events in one of these namespaces.")
     order: Optional[ObservatoryV1AuditOrder] = None
@@ -39,7 +39,7 @@ class CreateAuditQueryRequest(BaseModel):
     response_codes: Optional[List[StrictInt]] = Field(default=None, alias="responseCodes")
     source_ips: Optional[List[StrictStr]] = Field(default=None, alias="sourceIps")
     stages: Optional[List[StrictStr]] = None
-    start: Optional[datetime] = None
+    start: datetime
     usernames: Optional[List[StrictStr]] = Field(default=None, description="Keep only events by one of these users.")
     verbs: Optional[List[StrictStr]] = Field(default=None, description="Keep only events with one of these verbs, for example \"delete\".")
     __properties: ClassVar[List[str]] = ["apiGroups", "auditIds", "end", "names", "namespaces", "order", "requestId", "resources", "responseCodes", "sourceIps", "stages", "start", "usernames", "verbs"]
@@ -57,8 +57,8 @@ class CreateAuditQueryRequest(BaseModel):
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
-        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
-        return json.dumps(self.to_dict())
+        data = self.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return json.dumps(data)
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:

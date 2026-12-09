@@ -35,7 +35,7 @@ configuration = vpcloud_client.Configuration()
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.MetricsApi(api_client)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_request = vpcloud_client.QueryRequest(query='count(up)') # QueryRequest | 
 
     try:
@@ -54,7 +54,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
  **query_request** | [**QueryRequest**](QueryRequest.md)|  | 
 
 ### Return type
@@ -105,7 +105,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = vpcloud_client.MetricsApi(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
-    cluster_id = 'cluster_id_example' # str | A cluster your organization owns.
+    cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_range_request = vpcloud_client.QueryRangeRequest(query='count(up)', start=now - datetime.timedelta(hours=1), end=now, step='60s') # QueryRangeRequest | 
 
     try:
@@ -124,7 +124,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **cluster_id** | **str**| A cluster your organization owns. | 
+ **cluster_id** | **str**| Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. | [required, nonblank]
  **query_range_request** | [**QueryRangeRequest**](QueryRangeRequest.md)|  | 
 
 ### Return type

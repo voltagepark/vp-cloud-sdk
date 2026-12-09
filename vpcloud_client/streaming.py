@@ -17,7 +17,7 @@
         from vpcloud_client.streaming import watch
 
         config = vpcloud_client.Configuration()  # VPCLOUD_CLIENT_ID / VPCLOUD_CLIENT_SECRET
-        with watch(config, "sum(rate(node_cpu_seconds_total[5m]))", step="30s", reconnect=True) as stream:
+        with watch(config, "sum(rate(node_cpu_seconds_total[5m]))", cluster_id="<cluster id>", step="30s", reconnect=True) as stream:
             for event in stream:
                 for series in event.series():
                     print(series.labels, [(s.time, s.value) for s in series.samples])
@@ -38,13 +38,14 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, Generator, Generic, Iterator, List, Optional, Tuple, TypeVar, Union
 
 import httpx
 
 from vpcloud_client._timestamps import rfc3339
+from vpcloud_client._validation import nonblank as _nonblank
 from vpcloud_client.durations import Duration, to_duration_seconds
 from vpcloud_client.results import Series, _decode_json_bytes, to_series
 
@@ -208,9 +209,9 @@ Queries = Union[str, List[str], Mapping[str, str]]
 
 def watch(
     client: Any,
-    queries: Queries,
+    queries: Optional[Queries] = None,
     *,
-    cluster_id: str = "",
+    cluster_id: Optional[str] = None,
     step: Optional[Duration] = None,
     mode: str = "samples",
     cursor: str = "",
@@ -232,6 +233,7 @@ def watch(
         queries: one PromQL string, a list of them (named "q0", "q1", ...), or
             a {name: query} mapping. Each event carries its query's name.
         cluster_id: watch one cluster; omit to watch the whole organization.
+            A blank value is rejected.
         step: evaluation interval: "30s", a Prometheus duration ("5m", "1h30m"),
             HH:MM:SS ("00:05:00"), seconds, or a datetime.timedelta. The server
             defaults to its configured minimum ("15s" by default) and rejects
@@ -261,14 +263,14 @@ def watch(
     request = _watch_request(queries, cluster_id, step, mode, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return ServerStream(*_sync_http(config, http, org_wide=not cluster_id), WATCH_PROCEDURE, request, _decode_watch, options)
+    return ServerStream(*_sync_http(config, http, org_wide=cluster_id is None), WATCH_PROCEDURE, request, _decode_watch, options)
 
 
 def tail(
     client: Any,
-    query: str,
+    query: Optional[str] = None,
     *,
-    cluster_id: str,
+    cluster_id: Optional[str] = None,
     since: Optional[datetime.datetime] = None,
     cursor: str = "",
     include_heartbeats: bool = False,
@@ -302,9 +304,9 @@ def tail(
 
 def awatch(
     client: Any,
-    queries: Queries,
+    queries: Optional[Queries] = None,
     *,
-    cluster_id: str = "",
+    cluster_id: Optional[str] = None,
     step: Optional[Duration] = None,
     mode: str = "samples",
     cursor: str = "",
@@ -323,14 +325,14 @@ def awatch(
     request = _watch_request(queries, cluster_id, step, mode, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return AsyncServerStream(*_async_http(config, http, org_wide=not cluster_id), WATCH_PROCEDURE, request, _decode_watch, options)
+    return AsyncServerStream(*_async_http(config, http, org_wide=cluster_id is None), WATCH_PROCEDURE, request, _decode_watch, options)
 
 
 def atail(
     client: Any,
-    query: str,
+    query: Optional[str] = None,
     *,
-    cluster_id: str,
+    cluster_id: Optional[str] = None,
     since: Optional[datetime.datetime] = None,
     cursor: str = "",
     include_heartbeats: bool = False,
@@ -350,12 +352,16 @@ def atail(
     return AsyncServerStream(*_async_http(config, http, org_wide=False), TAIL_PROCEDURE, request, _decode_tail, options)
 
 
-def _watch_request(queries: Queries, cluster_id: str, step: Optional[Duration], mode: str, cursor: str) -> Dict[str, Any]:
+def _watch_request(
+    queries: Optional[Queries], cluster_id: Optional[str], step: Optional[Duration],
+    mode: str, cursor: str,
+) -> Dict[str, Any]:
     if mode not in WATCH_MODES:
         raise ValueError(f"mode must be one of {sorted(WATCH_MODES)}, got {mode!r}")
     request: Dict[str, Any] = {"queries": _watch_queries(queries), "mode": WATCH_MODES[mode]}
-    if cluster_id:
-        request["clusterId"] = cluster_id
+    # Only an omitted cluster_id is org-wide; a blank one never widens the stream.
+    if cluster_id is not None:
+        request["clusterId"] = _nonblank(cluster_id, "cluster_id")
     if step is not None:
         request["step"] = to_duration_seconds(step)
     if cursor:
@@ -363,10 +369,11 @@ def _watch_request(queries: Queries, cluster_id: str, step: Optional[Duration], 
     return request
 
 
-def _tail_request(query: str, cluster_id: str, since: Optional[datetime.datetime], cursor: str) -> Dict[str, Any]:
-    if not cluster_id:
-        raise ValueError("tail needs a cluster_id")
-    request: Dict[str, Any] = {"clusterId": cluster_id, "query": query}
+def _tail_request(
+    query: Optional[str], cluster_id: Optional[str], since: Optional[datetime.datetime],
+    cursor: str,
+) -> Dict[str, Any]:
+    request: Dict[str, Any] = {"clusterId": _nonblank(cluster_id, "cluster_id"), "query": _nonblank(query, "query")}
     if since is not None:
         request["since"] = rfc3339(since, "since")
     if cursor:
@@ -801,16 +808,20 @@ def _require_base_url(http: Any) -> None:
         raise ValueError("the httpx client needs base_url set to the Observatory host, e.g. https://observatory.voltagepark.com")
 
 
-def _watch_queries(queries: Queries) -> List[Dict[str, str]]:
+def _watch_queries(queries: Optional[Queries]) -> List[Dict[str, str]]:
+    if queries is None:
+        raise ValueError("queries must contain at least one query")
     if isinstance(queries, str):
-        return [{"name": "q0", "query": queries}]
+        return [{"name": "q0", "query": _nonblank(queries, "query")}]
     if isinstance(queries, Mapping):
         pairs = list(queries.items())
-    else:
+    elif isinstance(queries, Iterable) and not isinstance(queries, (bytes, bytearray)):
         pairs = [(f"q{i}", q) for i, q in enumerate(queries)]
+    else:
+        raise ValueError("queries must be a nonblank query string, sequence, or mapping")
     if not pairs:
-        raise ValueError("watch needs at least one query")
-    return [{"name": str(name), "query": str(query)} for name, query in pairs]
+        raise ValueError("queries must contain at least one query")
+    return [{"name": str(name), "query": _nonblank(query, "query")} for name, query in pairs]
 
 
 def _envelope(payload: bytes) -> bytes:

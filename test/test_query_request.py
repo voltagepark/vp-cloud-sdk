@@ -35,11 +35,12 @@ class TestQueryRequest(unittest.TestCase):
         model = QueryRequest()
         if include_optional:
             return QueryRequest(
-                query = '',
+                query = 'up',
                 time = '2023-01-15T01:30:15.010Z'
             )
         else:
             return QueryRequest(
+                query = 'up',
         )
         """
 

@@ -16,7 +16,7 @@ from pydantic import validate_call, Field, StrictFloat, StrictStr, StrictInt
 from typing import Any, Dict, List, Optional, Tuple, Union
 from typing_extensions import Annotated
 
-from pydantic import Field, StrictStr
+from pydantic import Field, field_validator
 from typing_extensions import Annotated
 from vpcloud_client.models.observatory_v1_query_range_response import ObservatoryV1QueryRangeResponse
 from vpcloud_client.models.observatory_v1_query_response import ObservatoryV1QueryResponse
@@ -26,6 +26,7 @@ from vpcloud_client.models.query_request import QueryRequest
 from vpcloud_client.api_client import ApiClient, RequestSerialized
 from vpcloud_client.api_response import ApiResponse
 from vpcloud_client.rest import RESTResponseType
+from vpcloud_client._validation import nonblank_path_arg
 
 
 class MetricsApi:
@@ -44,7 +45,7 @@ class MetricsApi:
     @validate_call
     def query_metrics(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_request: QueryRequest,
         _request_timeout: Union[
             None,
@@ -63,7 +64,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics at a single point in time. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_request: (required)
         :type query_request: QueryRequest
@@ -115,7 +116,7 @@ class MetricsApi:
     @validate_call
     def query_metrics_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_request: QueryRequest,
         _request_timeout: Union[
             None,
@@ -134,7 +135,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics at a single point in time. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_request: (required)
         :type query_request: QueryRequest
@@ -186,7 +187,7 @@ class MetricsApi:
     @validate_call
     def query_metrics_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_request: QueryRequest,
         _request_timeout: Union[
             None,
@@ -205,7 +206,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics at a single point in time. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_request: (required)
         :type query_request: QueryRequest
@@ -343,7 +344,7 @@ class MetricsApi:
     @validate_call
     def query_metrics_range(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_range_request: QueryRangeRequest,
         _request_timeout: Union[
             None,
@@ -362,7 +363,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics across a time range, at a fixed step. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_range_request: (required)
         :type query_range_request: QueryRangeRequest
@@ -414,7 +415,7 @@ class MetricsApi:
     @validate_call
     def query_metrics_range_with_http_info(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_range_request: QueryRangeRequest,
         _request_timeout: Union[
             None,
@@ -433,7 +434,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics across a time range, at a fixed step. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_range_request: (required)
         :type query_range_request: QueryRangeRequest
@@ -485,7 +486,7 @@ class MetricsApi:
     @validate_call
     def query_metrics_range_without_preload_content(
         self,
-        cluster_id: Annotated[StrictStr, Field(description="A cluster your organization owns.")],
+        cluster_id: Annotated[Annotated[str, Field(min_length=1, strict=True, description="Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.")], nonblank_path_arg("cluster_id")],
         query_range_request: QueryRangeRequest,
         _request_timeout: Union[
             None,
@@ -504,7 +505,7 @@ class MetricsApi:
 
         Evaluates a PromQL query over one cluster's metrics across a time range, at a fixed step. The result is in Prometheus format.
 
-        :param cluster_id: A cluster your organization owns. (required)
+        :param cluster_id: Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange. (required)
         :type cluster_id: str
         :param query_range_request: (required)
         :type query_range_request: QueryRangeRequest

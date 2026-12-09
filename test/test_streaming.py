@@ -173,17 +173,23 @@ def test_request_is_one_enveloped_json_message_with_connect_headers():
 ])
 def test_query_forms(queries, expected):
     handler = Recorder(stream_response(end_stream()))
-    list(watch(config(), queries, http=sync_http(handler)))
+    list(watch(config(), queries, cluster_id="c-1", http=sync_http(handler)))
     assert handler.bodies()[0]["queries"] == expected
 
 
-def test_org_wide_watch_has_no_cluster_and_changes_mode():
+def test_watch_changes_mode():
     handler = Recorder(stream_response(end_stream()))
-    list(watch(config(), "up", mode="changes", step=30, http=sync_http(handler)))
+    list(watch(config(), "up", cluster_id="c-1", mode="changes", step=30, http=sync_http(handler)))
     body = handler.bodies()[0]
-    assert "clusterId" not in body
+    assert body["clusterId"] == "c-1"
     assert body["mode"] == "WATCH_MODE_CHANGES"
     assert body["step"] == "30s"
+
+
+def test_org_wide_watch_has_no_cluster():
+    handler = Recorder(stream_response(end_stream()))
+    list(watch(config(), "up", http=sync_http(handler)))
+    assert "clusterId" not in handler.bodies()[0]
 
 
 @pytest.mark.parametrize("step, expected", [
@@ -193,7 +199,7 @@ def test_org_wide_watch_has_no_cluster_and_changes_mode():
 ])
 def test_step_is_sent_in_seconds(step, expected):
     handler = Recorder(stream_response(end_stream()))
-    list(watch(config(), "up", step=step, http=sync_http(handler)))
+    list(watch(config(), "up", cluster_id="c-1", step=step, http=sync_http(handler)))
     assert handler.bodies()[0]["step"] == expected
 
 
@@ -201,7 +207,7 @@ def test_async_step_is_sent_in_seconds():
     handler = Recorder(stream_response(end_stream()))
 
     async def run():
-        async with awatch(config(), "up", step="1h", http=async_http(handler)) as stream:
+        async with awatch(config(), "up", cluster_id="c-1", step="1h", http=async_http(handler)) as stream:
             return [event async for event in stream]
 
     assert asyncio.run(run()) == []
@@ -210,32 +216,70 @@ def test_async_step_is_sent_in_seconds():
 
 def test_bad_arguments():
     with pytest.raises(ValueError, match="invalid duration"):
-        watch(config(), "up", step="5 minutes", http=sync_http(Recorder()))
+        watch(config(), "up", cluster_id="c-1", step="5 minutes", http=sync_http(Recorder()))
     for step in (0, "0s", -30, datetime.timedelta(seconds=-1)):
         with pytest.raises(ValueError, match="must be positive"):
-            watch(config(), "up", step=step, http=sync_http(Recorder()))
+            watch(config(), "up", cluster_id="c-1", step=step, http=sync_http(Recorder()))
     with pytest.raises(ValueError, match="mode"):
-        watch(config(), "up", mode="everything", http=sync_http(Recorder()))
+        watch(config(), "up", cluster_id="c-1", mode="everything", http=sync_http(Recorder()))
     with pytest.raises(ValueError, match="at least one query"):
-        watch(config(), [], http=sync_http(Recorder()))
+        watch(config(), [], cluster_id="c-1", http=sync_http(Recorder()))
     with pytest.raises(ValueError, match="cluster_id"):
         tail(config(), "*", cluster_id="", http=sync_http(Recorder()))
     for start_tail in (tail, atail):
         with pytest.raises(ValueError, match="since must be timezone-aware"):
             start_tail(config(), "*", cluster_id="c-1", since=datetime.datetime(2026, 1, 1))
     with pytest.raises(TypeError, match="ApiClient or Configuration"):
-        watch(httpx.Client(base_url=BASE_URL), "up")
+        watch(httpx.Client(base_url=BASE_URL), "up", cluster_id="c-1")
 
 
 def test_api_client_and_configuration_both_work():
     for client in (config(), vpcloud_client.ApiClient(config())):
         handler = Recorder(stream_response(end_stream()))
-        list(watch(client, "up", http=sync_http(handler)))
+        list(watch(client, "up", cluster_id="c-1", http=sync_http(handler)))
         assert handler.requests[0].headers["authorization"] == "Bearer obs-token"
 
 
+@pytest.mark.parametrize("stream,cluster", [
+    *((s, c) for s in (watch, awatch) for c in ("", " \n\t", 123)),
+    *((s, c) for s in (tail, atail) for c in (None, "", " \n\t", 123)),
+])
+def test_stream_rejects_blank_cluster(stream, cluster):
+    with pytest.raises(ValueError, match="cluster_id"):
+        stream(config(), "up", cluster_id=cluster)
+
+
+@pytest.mark.parametrize("stream", [watch, awatch])
+@pytest.mark.parametrize(
+    "queries", [None, "", " \t\n", [], {}, 123, b"up", ["up", " "], {"a": None}, {"a": "\n"}]
+)
+def test_watch_rejects_blank_query(stream, queries):
+    with pytest.raises(ValueError, match="query"):
+        stream(config(), queries, cluster_id="c-1")
+
+
+@pytest.mark.parametrize("stream", [watch, awatch, tail, atail])
+def test_stream_requires_cluster_and_query_before_auth_or_transport(stream, monkeypatch):
+    cfg = config()
+    monkeypatch.setattr(cfg, "auth_settings", lambda **kwargs: pytest.fail("unexpected auth"))
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: pytest.fail("unexpected HTTP client"))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: pytest.fail("unexpected async HTTP client"))
+    with pytest.raises(ValueError, match="cluster_id must be a nonblank string"):
+        stream(cfg, "*", **({"cluster_id": " "} if stream in (watch, awatch) else {}))
+    field = "queries" if stream in (watch, awatch) else "query"
+    with pytest.raises(ValueError, match=field):
+        stream(cfg, cluster_id="c")
+
+
+@pytest.mark.parametrize("stream", [tail, atail])
+@pytest.mark.parametrize("query", [None, "", " \n", 123])
+def test_tail_requires_query(stream, query):
+    with pytest.raises(ValueError, match="query"):
+        stream(config(), query, cluster_id="c")
+
+
 def test_default_http_targets_observatory_host():
-    stream = watch(config(observatory_host="https://beta.observatory.voltagepark.com"), "up")
+    stream = watch(config(observatory_host="https://beta.observatory.voltagepark.com"), "up", cluster_id="c-1")
     assert str(stream._http.base_url) == "https://beta.observatory.voltagepark.com"
     stream.close()
     assert stream._http.is_closed
@@ -300,7 +344,7 @@ def test_harbor_token_is_never_sent(monkeypatch, tmp_path):
     for k in ("VPCLOUD_CLIENT_ID", "VPCLOUD_CLIENT_SECRET", "VPCLOUD_OBSERVATORY_ACCESS_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     handler = Recorder(stream_response(end_stream()))
-    stream = watch(vpcloud_client.Configuration(access_token="harbor-token"), "up", http=sync_http(handler))
+    stream = watch(vpcloud_client.Configuration(access_token="harbor-token"), "up", cluster_id="c-1", http=sync_http(handler))
     with pytest.raises(AuthenticationError):
         list(stream)
     assert handler.requests == []
@@ -314,7 +358,7 @@ def test_token_is_fetched_per_connect():
         stream_response(envelope(SAMPLES) + end_stream(error={"code": "unavailable", "message": "draining"})),
         stream_response(end_stream()),
     )
-    list(watch(cfg, "up", http=sync_http(handler), reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0))
+    list(watch(cfg, "up", cluster_id="c-1", http=sync_http(handler), reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0))
     assert [r.headers["authorization"] for r in handler.requests] == ["Bearer t1", "Bearer t2"]
 
 
@@ -467,7 +511,7 @@ def test_breaking_out_of_the_loop_closes_the_http_stream():
 
 def test_raw_httpx_client_needs_base_url():
     with pytest.raises(ValueError, match="base_url"):
-        watch(config(), "up", http=httpx.Client(transport=httpx.MockTransport(Recorder())))
+        watch(config(), "up", cluster_id="c-1", http=httpx.Client(transport=httpx.MockTransport(Recorder())))
 
 
 def test_reconnect_resumes_from_last_cursor_after_unavailable():
@@ -576,7 +620,7 @@ def test_async_breaking_out_closes_the_http_stream():
     body = ChunkStream(endless)
 
     async def run():
-        async with awatch(config(), "up", include_heartbeats=True, http=async_http(Recorder(stream_response(body)))) as s:
+        async with awatch(config(), "up", cluster_id="c-1", include_heartbeats=True, http=async_http(Recorder(stream_response(body)))) as s:
             n = 0
             async for _ in s:
                 n += 1
@@ -596,7 +640,7 @@ def test_async_reconnect_resumes_from_cursor():
         )
         events = []
         with pytest.raises(ConnectError) as info:
-            async with awatch(config(), "up", reconnect=True, reconnect_backoff=0, http=async_http(handler)) as stream:
+            async with awatch(config(), "up", cluster_id="c-1", reconnect=True, reconnect_backoff=0, http=async_http(handler)) as stream:
                 async for event in stream:
                     events.append(event)
         return handler, events, info.value
@@ -701,7 +745,7 @@ def test_close_from_another_thread_interrupts_a_socket_read():
     server = threading.Thread(target=serve, daemon=True)
     server.start()
     http = httpx.Client(base_url="http://127.0.0.1:%d" % listener.getsockname()[1])
-    stream = watch(config(), "up", http=http)
+    stream = watch(config(), "up", cluster_id="c-1", http=http)
     try:
         thread, events, errors, first_event = iterate_in_thread(stream)
         assert first_event.wait(5)

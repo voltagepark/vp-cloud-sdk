@@ -93,7 +93,7 @@ OBSERVATORY_DEFAULT_HOST = "https://observatory.voltagepark.com"
 # Each region's Observability API endpoint, the regional gateway that serves
 # that region's clusters (any other cluster gets 403 or a misdirection error
 # there). org_metrics: the gateway also serves org-wide metrics
-# (query_org_metrics, query_org_metrics_range, watch without cluster_id);
+# (query_org_metrics and query_org_metrics_range);
 # otherwise those go to OBSERVATORY_DEFAULT_HOST. A region missing here uses
 # OBSERVATORY_DEFAULT_HOST for everything.
 OBSERVATORY_REGIONS: Dict[str, ObservatoryEndpoint] = {

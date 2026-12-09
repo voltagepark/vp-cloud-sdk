@@ -106,9 +106,92 @@ def test_one_token_per_audience(wire):
 
 
 def test_query_text_is_sent_as_given(wire):
-    query(vpcloud_client.Configuration(client_id="cid", client_secret="secret"))
+    text = ' \n up{job="workers"}\t'
+    with vpcloud_client.ApiClient(obs_config()) as api:
+        vpcloud_client.MetricsApi(api).query_metrics(" c-1", QueryRequest(query=text))
     body = wire["requests"][0]["body"]
-    assert (json.loads(body) if isinstance(body, str) else body) == {"query": "up"}
+    assert "/clusters/%20c-1/query" in wire["requests"][0]["url"]
+    assert (json.loads(body) if isinstance(body, str) else body) == {"query": text}
+
+
+_WINDOW = {"start": "2026-01-01T00:00:00Z", "end": "2026-01-01T01:00:00Z"}
+_RANGE = dict(_WINDOW, query="up", step="1m")
+_MISSING = object()
+
+
+_INVALID_PATH_IDS = (_MISSING, None, "", " \t\n", ".", "..", "/", "c1/logs", "a/../..", "a\\b")
+
+
+@pytest.mark.parametrize("api_cls,method,kwargs", [
+    (vpcloud_client.MetricsApi, "query_metrics", {"query_request": {"query": "up"}}),
+    (vpcloud_client.MetricsApi, "query_metrics_range", {"query_range_request": _RANGE}),
+    (vpcloud_client.LogsApi, "query_logs", {"logs_query_request": {"query": "error"}}),
+    (vpcloud_client.KubernetesAuditApi, "get_audit_coverage", {}),
+    (vpcloud_client.KubernetesAuditApi, "create_audit_query", {"create_audit_query_request": _WINDOW}),
+    (vpcloud_client.KubernetesAuditApi, "get_audit_query", {"query_id": "q"}),
+    (vpcloud_client.KubernetesAuditApi, "get_audit_query_results", {"query_id": "q"}),
+    (vpcloud_client.KubernetesAuditApi, "cancel_audit_query", {"query_id": "q"}),
+])
+@pytest.mark.parametrize("suffix", ["", "_with_http_info", "_without_preload_content"])
+def test_invalid_observatory_ids_never_reach_auth_or_transport(wire, api_cls, method, kwargs, suffix):
+    with vpcloud_client.ApiClient(obs_config()) as client:
+        call = getattr(api_cls(client), method + suffix)
+        params = dict(kwargs, cluster_id="c")
+        for field in params.keys() & {"cluster_id", "query_id"}:
+            for value in _INVALID_PATH_IDS:
+                invalid = dict(params)
+                if value is _MISSING:
+                    del invalid[field]
+                else:
+                    invalid[field] = value
+                with pytest.raises(ValueError, match=field):
+                    call(**invalid)
+    assert not wire["mints"] and not wire["requests"]
+
+
+@pytest.mark.parametrize("cluster", _INVALID_PATH_IDS[1:])
+def test_positional_invalid_cluster_names_the_argument(wire, cluster):
+    with vpcloud_client.ApiClient(obs_config()) as api, pytest.raises(ValueError, match="cluster_id"):
+        vpcloud_client.MetricsApi(api).query_metrics(cluster, QueryRequest(query="up"))
+    assert not wire["mints"] and not wire["requests"]
+
+
+@pytest.mark.parametrize("model,valid", [
+    (QueryRequest, {"query": "up"}),
+    (QueryRangeRequest, _RANGE),
+    (LogsQueryRequest, {"query": "error"}),
+    (vpcloud_client.CreateAuditQueryRequest, _WINDOW),
+])
+def test_observatory_request_requires_fields(model, valid):
+    request = model(**valid)
+    assert model.from_json(request.to_json()) == request
+    for field in valid:
+        for value in ((_MISSING, None, "", " \t\n") if field == "query" else (_MISSING, None)):
+            invalid = dict(valid)
+            if value is _MISSING:
+                del invalid[field]
+            else:
+                invalid[field] = value
+            with pytest.raises(ValueError, match=field):
+                model(**invalid)
+
+
+@pytest.mark.parametrize("api_cls,method,args,field", [
+    (vpcloud_client.MetricsApi, "query_metrics", ["c"], "query"),
+    (vpcloud_client.MetricsApi, "query_metrics_range", ["c"], "query"),
+    (vpcloud_client.MetricsApi, "query_org_metrics", [], "query"),
+    (vpcloud_client.MetricsApi, "query_org_metrics_range", [], "query"),
+    (vpcloud_client.LogsApi, "query_logs", ["c"], "query"),
+    (vpcloud_client.KubernetesAuditApi, "create_audit_query", ["c"], "start"),
+])
+def test_missing_and_empty_observatory_bodies_never_reach_transport(wire, api_cls, method, args, field):
+    with vpcloud_client.ApiClient(obs_config()) as client:
+        call = getattr(api_cls(client), method)
+        with pytest.raises(ValueError, match="required"):
+            call(*args)
+        with pytest.raises(ValueError, match=field):
+            call(*args, {})
+    assert not wire["mints"] and not wire["requests"]
 
 
 @pytest.mark.parametrize("step", ["5m", "00:05:00", 300, datetime.timedelta(minutes=5)])
@@ -125,24 +208,24 @@ def test_range_query_step_is_sent_in_seconds(wire, step):
     assert [(json.loads(b) if isinstance(b, str) else b)["step"] for b in bodies] == ["300s", "300s"]
 
 
-@pytest.mark.parametrize("api_type,method,model,field", [
-    (vpcloud_client.MetricsApi, "query_metrics", QueryRequest, "time"),
-    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, "start"),
-    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, "end"),
-    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, "start"),
-    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, "end"),
+@pytest.mark.parametrize("api_type,method,model,valid,field", [
+    (vpcloud_client.MetricsApi, "query_metrics", QueryRequest, {"query": "up"}, "time"),
+    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, _RANGE, "start"),
+    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, _RANGE, "end"),
+    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, {"query": "up"}, "start"),
+    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, {"query": "up"}, "end"),
 ])
-def test_query_timestamps(wire, api_type, method, model, field):
+def test_query_timestamps(wire, api_type, method, model, valid, field):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
     naive = datetime.datetime(2026, 12, 7, 12, 21, 26, 69490)
     aware = naive.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=-5)))
     with vpcloud_client.ApiClient(config) as api:
         call = getattr(api_type(api), method)
         with pytest.raises(ValueError, match=f"^{field} must be timezone-aware"):
-            call("c-1", model(query="up", **{field: naive}))
+            call("c-1", model(**dict(valid, **{field: naive})))
         assert not wire["mints"]
         assert not wire["requests"]
-        call("c-1", model(query="up", **{field: aware}))
+        call("c-1", model(**dict(valid, **{field: aware})))
     body = wire["requests"][0]["body"]
     assert body[field] == "2026-12-07T17:21:26.069490Z"
 
@@ -152,11 +235,11 @@ def test_audit_timestamp_strings(wire, field):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
     with vpcloud_client.ApiClient(config) as api:
         audit = vpcloud_client.KubernetesAuditApi(api)
-        request = vpcloud_client.CreateAuditQueryRequest(**{field: "2026-01-01T10:00:00"})
+        request = vpcloud_client.CreateAuditQueryRequest(**dict(_WINDOW, **{field: "2026-01-01T10:00:00"}))
         with pytest.raises(ValueError, match=f"^{field} must be timezone-aware"):
             audit.create_audit_query("c-1", request)
         assert not wire["mints"] and not wire["requests"]
-        request = vpcloud_client.CreateAuditQueryRequest(**{field: "2026-01-01T10:00:00+02:00"})
+        request = vpcloud_client.CreateAuditQueryRequest(**dict(_WINDOW, **{field: "2026-01-01T10:00:00+02:00"}))
         audit.create_audit_query("c-1", request)
     assert wire["requests"][0]["body"][field] == "2026-01-01T08:00:00Z"
 
