@@ -1,6 +1,6 @@
 [project]
 name = "vpcloud_client"
-version = "4.0.0"
+version = "4.1.0"
 description = "Lightning Cloud API"
 authors = [
   {name = "Lightning AI support",email = "support@voltagepark.com"},

@@ -6,6 +6,7 @@ httpx.MockTransport, or to a server on a loopback socket."""
 import asyncio
 import base64
 import datetime
+import email.utils
 import json
 import socket
 import struct
@@ -356,9 +357,20 @@ def test_token_is_fetched_per_connect():
     cfg.auth_settings = lambda service=None: {"bearerAuth": {"value": next(tokens)}}
     handler = Recorder(
         stream_response(envelope(SAMPLES) + end_stream(error={"code": "unavailable", "message": "draining"})),
-        stream_response(end_stream()),
+        stream_response(end_stream(error={"code": "unavailable", "message": "draining"})),
     )
-    list(watch(cfg, "up", cluster_id="c-1", http=sync_http(handler), reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0))
+    with pytest.raises(ConnectError):
+        list(
+            watch(
+                cfg,
+                "up",
+                cluster_id="c-1",
+                http=sync_http(handler),
+                reconnect=True,
+                reconnect_backoff=0,
+                max_reconnect_attempts=0,
+            )
+        )
     assert [r.headers["authorization"] for r in handler.requests] == ["Bearer t1", "Bearer t2"]
 
 
@@ -450,6 +462,79 @@ def test_non_200_without_connect_body_maps_http_status():
     assert (info.value.code, info.value.message, info.value.http_status) == ("unavailable", "upstream connect error", 503)
 
 
+@pytest.mark.parametrize("status, code", [
+    (400, "invalid_argument"),
+    (401, "unauthenticated"),
+    (403, "permission_denied"),
+    (404, "unimplemented"),
+    (429, "resource_exhausted"),
+    (500, "unknown"),
+    (502, "unavailable"),
+    (503, "unavailable"),
+    (504, "unavailable"),
+    (418, "unknown"),
+])
+def test_http_status_without_connect_body_maps_to_a_code(status, code):
+    with pytest.raises(ConnectError) as info:
+        list(open_watch(Recorder(httpx.Response(status, text="from a proxy"))))
+    assert (info.value.code, info.value.http_status, info.value.retry_after) == (
+        code,
+        status,
+        None,
+    )
+
+
+def test_connect_body_code_wins_over_the_http_status():
+    response = httpx.Response(429, json={"code": "unavailable", "message": "draining"})
+    with pytest.raises(ConnectError) as info:
+        list(open_watch(Recorder(response)))
+    assert (info.value.code, info.value.http_status) == ("unavailable", 429)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(429, text="slow down", headers={"Retry-After": "30"}),
+        httpx.Response(
+            429,
+            json={"code": "resource_exhausted", "message": "too many streams"},
+            headers={"Retry-After": "30"},
+        ),
+    ],
+)
+def test_rate_limit_raises_with_retry_after_and_is_not_reconnected(response):
+    handler = Recorder(response)
+    with pytest.raises(ConnectError) as info:
+        list(open_watch(handler, reconnect=True, reconnect_backoff=0))
+    assert (info.value.code, info.value.http_status, info.value.retry_after) == (
+        "resource_exhausted",
+        429,
+        30.0,
+    )
+    assert len(handler.requests) == 1
+
+
+def test_retry_after_may_be_an_http_date_and_garbage_is_ignored():
+    def retry_after(value):
+        response = httpx.Response(503, text="overloaded", headers={"Retry-After": value})
+        with pytest.raises(ConnectError) as info:
+            list(open_watch(Recorder(response)))
+        return info.value.retry_after
+
+    when = datetime.datetime.now(UTC) + datetime.timedelta(seconds=60)
+    assert 50 < retry_after(email.utils.format_datetime(when, usegmt=True)) <= 60
+    assert retry_after("-5") == 0.0
+    assert retry_after("soon") is None
+    assert retry_after("inf") is None
+
+
+def test_in_band_errors_have_no_retry_after():
+    data = end_stream(error={"code": "unavailable", "message": "draining"})
+    with pytest.raises(ConnectError) as info:
+        list(open_watch(Recorder(stream_response(data))))
+    assert info.value.retry_after is None
+
+
 def test_unexpected_content_type_is_an_error():
     response = httpx.Response(200, headers={"content-type": "text/html"}, text="<html>")
     with pytest.raises(ConnectError, match="unexpected content-type"):
@@ -518,11 +603,13 @@ def test_reconnect_resumes_from_last_cursor_after_unavailable():
     handler = Recorder(
         stream_response(envelope(SAMPLES) + end_stream(error={"code": "unavailable", "message": "server draining"})),
         stream_response(envelope(CHANGE) + end_stream()),
-        stream_response(end_stream()),
+        stream_response(end_stream(error={"code": "unavailable", "message": "server draining"})),
     )
     stream = open_watch(handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0)
-    with stream:
-        events = list(stream)
+    events = []
+    with stream, pytest.raises(ConnectError):
+        for event in stream:
+            events.append(event)
     assert [e.kind for e in events] == ["samples", "change"]
     bodies = handler.bodies()
     assert "cursor" not in bodies[0]
@@ -536,8 +623,16 @@ def test_reconnect_after_connection_breaks():
         yield envelope(SAMPLES)
         raise httpx.RemoteProtocolError("peer closed connection")
 
-    handler = Recorder(stream_response(ChunkStream(breaks)), stream_response(end_stream()))
-    events = list(open_watch(handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0))
+    handler = Recorder(
+        stream_response(ChunkStream(breaks)),
+        stream_response(end_stream(error={"code": "unavailable"})),
+    )
+    events = []
+    with pytest.raises(ConnectError):
+        for event in open_watch(
+            handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0
+        ):
+            events.append(event)
     assert [e.kind for e in events] == ["samples"]
     assert handler.bodies()[1]["cursor"] == "v1:1"
 
@@ -557,6 +652,406 @@ def test_reconnect_gives_up_after_max_attempts_without_messages():
         list(open_watch(handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=3))
     assert info.value.code == "unavailable"
     assert len(handler.requests) == 4
+
+
+class Sleeps:
+    """Stands in for ServerStream._wake, recording each reconnect delay
+    instead of waiting it out."""
+
+    def __init__(self):
+        self.delays = []
+
+    def wait(self, delay):
+        self.delays.append(delay)
+        return False
+
+    def set(self):
+        pass
+
+
+@pytest.fixture
+def jitter(monkeypatch):
+    """Sets the reconnect jitter's random draw: jitter(0.0) is none, jitter(1.0)
+    the most."""
+    def set_draw(value):
+        monkeypatch.setattr(vpcloud_client.streaming.random, "random", lambda: value)
+    set_draw(0.0)
+    return set_draw
+
+
+@pytest.fixture
+def async_sleeps(monkeypatch):
+    """Records each asyncio.sleep the stream makes, without waiting."""
+    delays = []
+    real_sleep = asyncio.sleep
+
+    async def sleep(delay):
+        delays.append(delay)
+        await real_sleep(0)
+
+    monkeypatch.setattr(vpcloud_client.streaming.asyncio, "sleep", sleep)
+    return delays
+
+
+UNAVAILABLE = end_stream(error={"code": "unavailable", "message": "draining"})
+QUIET_LIFETIMES = 8
+"""More quiet lifetimes in a row than the default 5 reconnect attempts allow failures."""
+LINE = {"_time": "2026-10-21T09:00:00.5Z", "_msg": "hello"}
+
+
+def collect_until_error(stream):
+    """Iterate stream until it raises ConnectError; returns (events, error)."""
+    events = []
+    with pytest.raises(ConnectError) as info:
+        for event in stream:
+            events.append(event)
+    return events, info.value
+
+
+def heartbeat_then_errors(n):
+    """n attempts that each send a heartbeat, then fail with a numbered unavailable."""
+    return [
+        stream_response(
+            envelope(WATCH_HEARTBEAT)
+            + end_stream(error={"code": "unavailable", "message": f"draining {i}"})
+        )
+        for i in range(n)
+    ]
+
+
+def quiet_lifetimes(heartbeat):
+    """QUIET_LIFETIMES attempts that each send a heartbeat, then end cleanly."""
+    return [stream_response(envelope(heartbeat) + end_stream()) for _ in range(QUIET_LIFETIMES)]
+
+
+def test_heartbeat_then_error_attempts_raise_the_last_error_after_max_reconnects():
+    handler = Recorder(*heartbeat_then_errors(6))
+    events, err = collect_until_error(
+        open_watch(handler, include_heartbeats=True, reconnect=True, reconnect_backoff=0)
+    )
+    # The first attempt and the default 5 reconnects all fail before any data.
+    assert [e.kind for e in events] == ["heartbeat"] * 6
+    assert (err.code, err.message) == ("unavailable", "draining 5")
+    assert len(handler.requests) == 6
+
+
+def test_quiet_changes_watch_runs_past_six_lifetimes():
+    handler = Recorder(
+        *quiet_lifetimes(WATCH_HEARTBEAT), stream_response(envelope(CHANGE) + end_stream())
+    )
+    with open_watch(handler, mode="changes", reconnect=True, reconnect_backoff=0) as stream:
+        event = next(stream)
+        assert stream.reconnects == QUIET_LIFETIMES
+    assert event.kind == "change"
+    assert len(handler.requests) == QUIET_LIFETIMES + 1
+    assert handler.bodies()[0]["mode"] == "WATCH_MODE_CHANGES"
+
+
+def test_quiet_tail_runs_past_six_lifetimes():
+    line = stream_response(
+        envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
+    )
+    handler = Recorder(*quiet_lifetimes({"heartbeat": {}}), line)
+    with tail(
+        config(),
+        "*",
+        cluster_id="c-1",
+        reconnect=True,
+        reconnect_backoff=0,
+        http=sync_http(handler),
+    ) as stream:
+        event = next(stream)
+    assert event.line == LINE
+    assert len(handler.requests) == QUIET_LIFETIMES + 1
+
+
+def test_tail_without_a_cursor_reopens_from_when_it_first_opened():
+    heartbeat = {"heartbeat": {}}
+    handler = Recorder(
+        stream_response(envelope(heartbeat) + end_stream()),
+        stream_response(envelope(heartbeat) + end_stream()),
+        stream_response(
+            envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
+        ),
+        stream_response(UNAVAILABLE),
+    )
+    before = datetime.datetime.now(UTC)
+    collect_until_error(
+        tail(
+            config(),
+            "*",
+            cluster_id="c-1",
+            reconnect=True,
+            reconnect_backoff=0,
+            max_reconnect_attempts=0,
+            http=sync_http(handler),
+        )
+    )
+    first, second, third, after_line = handler.bodies()
+    assert first == {"clusterId": "c-1", "query": "*"}
+    opened = datetime.datetime.fromisoformat(second["since"].replace("Z", "+00:00"))
+    assert before <= opened <= datetime.datetime.now(UTC)
+    assert third["since"] == second["since"]
+    assert after_line == {"clusterId": "c-1", "query": "*", "cursor": LINE["_time"]}
+
+
+def test_tail_reconnects_keep_an_explicit_since():
+    since = datetime.datetime(2026, 10, 21, 8, 0, tzinfo=UTC)
+    handler = Recorder(
+        stream_response(envelope({"heartbeat": {}}) + end_stream()), stream_response(UNAVAILABLE)
+    )
+    collect_until_error(
+        tail(
+            config(),
+            "*",
+            cluster_id="c-1",
+            since=since,
+            reconnect=True,
+            reconnect_backoff=0,
+            max_reconnect_attempts=0,
+            http=sync_http(handler),
+        )
+    )
+    assert [b["since"] for b in handler.bodies()] == ["2026-10-21T08:00:00Z"] * 2
+
+
+def test_a_clean_end_resets_the_failure_count(jitter):
+    clean = stream_response(envelope(WATCH_HEARTBEAT) + end_stream())
+    handler = Recorder(*heartbeat_then_errors(2), clean, *heartbeat_then_errors(2))
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=1, max_reconnect_attempts=2)
+    stream._wake = sleeps = Sleeps()
+    _, err = collect_until_error(stream)
+    # After the reset, the second failed reconnect raises, as at the start.
+    assert sleeps.delays == [1, 2, 1, 2]
+    assert err.message == "draining 1"
+    assert len(handler.requests) == 5
+
+
+def test_max_reconnect_attempts_counts_failed_reconnects_not_the_first_attempt():
+    handler = Recorder(*heartbeat_then_errors(3))
+    _, err = collect_until_error(
+        open_watch(handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=2)
+    )
+    assert err.message == "draining 2"
+    assert len(handler.requests) == 3
+    handler = Recorder(*heartbeat_then_errors(1))
+    _, err = collect_until_error(
+        open_watch(handler, reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0)
+    )
+    assert len(handler.requests) == 1
+
+
+class FakeClock:
+    """Stands in for streaming._clock; response bodies move it forward."""
+
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    fake = FakeClock()
+    monkeypatch.setattr(vpcloud_client.streaming, "_clock", fake)
+    return fake
+
+
+CUTS = 12
+"""More proxy cuts in a row than the default 5 reconnect attempts allow failures."""
+
+
+def held_then_cut(clock, seconds, heartbeat=WATCH_HEARTBEAT, every=15):
+    """An attempt that receives a heartbeat every `every` seconds for `seconds`,
+    then a proxy cuts the connection."""
+    def chunks():
+        for _ in range(int(seconds // every)):
+            clock.now += every
+            yield envelope(heartbeat)
+        raise httpx.RemoteProtocolError("proxy closed the connection")
+    return stream_response(ChunkStream(chunks))
+
+
+def hung_until_read_timeout(clock, seconds=60):
+    """An attempt whose connection stays open but sends nothing until the read times out."""
+    def chunks():
+        clock.now += seconds
+        raise httpx.ReadTimeout("timed out")
+        yield b""  # pragma: no cover - makes this a generator
+    return stream_response(ChunkStream(chunks))
+
+
+def test_an_attempt_alive_past_read_timeout_resets_the_failure_count(clock, jitter):
+    handler = Recorder(
+        *heartbeat_then_errors(2), held_then_cut(clock, 120), *heartbeat_then_errors(2)
+    )
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=1, max_reconnect_attempts=2)
+    stream._wake = sleeps = Sleeps()
+    _, err = collect_until_error(stream)
+    # The 2-minute attempt resets the count, as data or a clean end would.
+    assert sleeps.delays == [1, 2, 1, 2]
+    assert err.message == "draining 1"
+    assert len(handler.requests) == 5
+
+
+def test_quiet_watch_behind_a_proxy_that_cuts_every_two_minutes_runs_indefinitely(clock, jitter):
+    handler = Recorder(
+        *[held_then_cut(clock, 120) for _ in range(CUTS)],
+        stream_response(envelope(CHANGE) + end_stream()),
+    )
+    with open_watch(handler, mode="changes", reconnect=True) as stream:
+        stream._wake = sleeps = Sleeps()
+        event = next(stream)
+    assert event.kind == "change"
+    assert len(handler.requests) == CUTS + 1
+    # No cut counted as a failure, so every wait stays at the floor.
+    assert sleeps.delays == [0.5] * CUTS
+
+
+@pytest.mark.parametrize("attempt", [
+    lambda clock: held_then_cut(clock, 30),
+    hung_until_read_timeout,
+], ids=["cut-after-30s", "hung-until-read-timeout"])
+def test_attempts_that_fail_before_read_timeout_still_raise_after_max_reconnects(
+    clock, jitter, attempt
+):
+    handler = Recorder(*[attempt(clock) for _ in range(6)])
+    stream = open_watch(handler, reconnect=True)
+    stream._wake = sleeps = Sleeps()
+    _, err = collect_until_error(stream)
+    assert err.code == "unavailable"
+    assert len(handler.requests) == 6
+    assert sleeps.delays == [0.5, 1, 2, 4, 8]
+
+
+def test_the_configured_read_timeout_sets_how_long_an_attempt_must_hold(clock, jitter):
+    handler = Recorder(*[held_then_cut(clock, 120) for _ in range(6)])
+    stream = open_watch(handler, reconnect=True, read_timeout=300)
+    stream._wake = Sleeps()
+    collect_until_error(stream)
+    assert len(handler.requests) == 6
+    assert open_watch(Recorder(), read_timeout=None)._options.alive_after() == 60
+
+
+def test_tail_heartbeat_only_attempts_count_toward_the_reconnect_limit():
+    handler = Recorder(
+        *[stream_response(envelope({"heartbeat": {}}) + UNAVAILABLE) for _ in range(3)]
+    )
+    with pytest.raises(ConnectError):
+        list(
+            tail(
+                config(),
+                "*",
+                cluster_id="c-1",
+                reconnect=True,
+                reconnect_backoff=0,
+                max_reconnect_attempts=2,
+                http=sync_http(handler),
+            )
+        )
+    assert len(handler.requests) == 3
+
+
+def test_reconnect_delay_floors_at_the_backoff_and_doubles_until_data_arrives(jitter):
+    handler = Recorder(
+        stream_response(envelope(SAMPLES) + UNAVAILABLE),
+        stream_response(envelope(WATCH_HEARTBEAT) + UNAVAILABLE),
+        stream_response(envelope(WATCH_HEARTBEAT) + UNAVAILABLE),
+        stream_response(envelope(CHANGE) + UNAVAILABLE),
+        stream_response(UNAVAILABLE),
+        stream_response(UNAVAILABLE),
+        stream_response(UNAVAILABLE),
+    )
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=1, max_reconnect_attempts=3)
+    stream._wake = sleeps = Sleeps()
+    with pytest.raises(ConnectError):
+        list(stream)
+    # Data resets the doubling, but the reconnect after it still waits the
+    # backoff; heartbeats reset nothing.
+    assert sleeps.delays == [1, 2, 4, 1, 2, 4]
+    assert len(handler.requests) == 7
+
+
+@pytest.mark.parametrize("backoff, ceiling", [(1, 30), (40, 40)])
+def test_reconnect_delay_with_jitter_never_exceeds_the_cap(jitter, backoff, ceiling):
+    jitter(1.0)
+    handler = Recorder(*heartbeat_then_errors(7))
+    stream = open_watch(
+        handler, reconnect=True, reconnect_backoff=backoff, max_reconnect_attempts=6
+    )
+    stream._wake = sleeps = Sleeps()
+    collect_until_error(stream)
+    assert max(sleeps.delays) == ceiling
+    assert all(backoff <= d <= ceiling for d in sleeps.delays)
+    if backoff == 1:
+        assert sleeps.delays == [1.5, 3, 6, 12, 24, 30]
+
+
+def test_retry_after_may_exceed_the_cap(jitter):
+    handler = Recorder(
+        httpx.Response(503, text="overloaded", headers={"Retry-After": "45"}),
+        stream_response(UNAVAILABLE),
+    )
+    stream = open_watch(handler, reconnect=True, max_reconnect_attempts=1)
+    stream._wake = sleeps = Sleeps()
+    collect_until_error(stream)
+    assert sleeps.delays == [45.0]
+
+
+@pytest.mark.parametrize("draw, delay", [(0.0, 2.0), (1.0, 3.0)])
+def test_reconnect_after_data_waits_the_backoff_plus_jitter(jitter, draw, delay):
+    jitter(draw)
+    handler = Recorder(
+        stream_response(envelope(SAMPLES) + UNAVAILABLE), stream_response(UNAVAILABLE)
+    )
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=2, max_reconnect_attempts=0)
+    stream._wake = sleeps = Sleeps()
+    events, _ = collect_until_error(stream)
+    assert [e.kind for e in events] == ["samples"]
+    assert sleeps.delays == [delay]
+
+
+def test_default_reconnect_after_data_is_never_immediate():
+    handler = Recorder(
+        stream_response(envelope(SAMPLES) + UNAVAILABLE), stream_response(UNAVAILABLE)
+    )
+    stream = open_watch(handler, reconnect=True, max_reconnect_attempts=0)
+    stream._wake = sleeps = Sleeps()
+    collect_until_error(stream)
+    (delay,) = sleeps.delays
+    assert 0.5 <= delay <= 0.75
+
+
+def test_reconnect_after_a_clean_end_waits_the_backoff(jitter):
+    handler = Recorder(
+        stream_response(envelope(WATCH_HEARTBEAT) + end_stream()), stream_response(UNAVAILABLE)
+    )
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=2, max_reconnect_attempts=0)
+    stream._wake = sleeps = Sleeps()
+    collect_until_error(stream)
+    assert sleeps.delays == [2.0]
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(503, text="overloaded", headers={"Retry-After": "7"}),
+        httpx.Response(
+            503,
+            json={"code": "unavailable", "message": "overloaded"},
+            headers={"Retry-After": "7"},
+        ),
+    ],
+)
+def test_reconnect_waits_at_least_retry_after(jitter, response):
+    handler = Recorder(response, stream_response(UNAVAILABLE))
+    stream = open_watch(handler, reconnect=True, reconnect_backoff=0.5, max_reconnect_attempts=1)
+    stream._wake = sleeps = Sleeps()
+    events, _ = collect_until_error(stream)
+    assert events == []
+    assert sleeps.delays == [7.0]
+    assert len(handler.requests) == 2
 
 
 def test_no_reconnect_by_default():
@@ -651,6 +1146,155 @@ def test_async_reconnect_resumes_from_cursor():
     assert err.code == "invalid_argument"
 
 
+def test_async_heartbeat_then_error_attempts_raise_the_last_error_after_max_reconnects(
+    async_sleeps,
+):
+    handler = Recorder(*heartbeat_then_errors(6))
+
+    async def run():
+        async with atail(config(), "*", cluster_id="c-1", reconnect=True, reconnect_backoff=0,
+                         http=async_http(handler)) as stream:
+            return [e async for e in stream]
+
+    with pytest.raises(ConnectError) as info:
+        asyncio.run(run())
+    assert (info.value.code, info.value.message) == ("unavailable", "draining 5")
+    assert len(handler.requests) == 6
+
+
+@pytest.mark.parametrize("kind", ["watch", "tail"])
+def test_async_quiet_streams_run_past_six_lifetimes(async_sleeps, kind):
+    if kind == "watch":
+        data = stream_response(envelope(CHANGE) + end_stream())
+        handler = Recorder(*quiet_lifetimes(WATCH_HEARTBEAT), data)
+        stream = awatch(
+            config(),
+            "up",
+            cluster_id="c-1",
+            mode="changes",
+            reconnect=True,
+            reconnect_backoff=0,
+            http=async_http(handler),
+        )
+    else:
+        data = stream_response(
+            envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
+        )
+        handler = Recorder(*quiet_lifetimes({"heartbeat": {}}), data)
+        stream = atail(
+            config(),
+            "*",
+            cluster_id="c-1",
+            reconnect=True,
+            reconnect_backoff=0,
+            http=async_http(handler),
+        )
+
+    async def run():
+        async with stream:
+            return await stream.__anext__()
+
+    event = asyncio.run(run())
+    assert event.kind == ("change" if kind == "watch" else "line")
+    assert len(async_sleeps) == QUIET_LIFETIMES
+    assert len(handler.requests) == QUIET_LIFETIMES + 1
+    bodies = handler.bodies()
+    if kind == "tail":
+        assert "since" not in bodies[0]
+        assert len({b["since"] for b in bodies[1:]}) == 1
+    else:
+        assert not any("since" in b for b in bodies)
+
+
+def test_async_quiet_tail_behind_a_proxy_that_cuts_every_two_minutes_runs_indefinitely(
+    clock, jitter, async_sleeps
+):
+    line = stream_response(
+        envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
+    )
+    handler = Recorder(
+        *[held_then_cut(clock, 120, heartbeat={"heartbeat": {}}) for _ in range(CUTS)], line
+    )
+
+    async def run():
+        async with atail(
+            config(), "*", cluster_id="c-1", reconnect=True, http=async_http(handler)
+        ) as stream:
+            return await stream.__anext__()
+
+    assert asyncio.run(run()).line == LINE
+    assert len(handler.requests) == CUTS + 1
+    assert async_sleeps == [0.5] * CUTS
+
+
+def test_async_attempts_that_fail_before_read_timeout_still_raise_after_max_reconnects(
+    clock, jitter, async_sleeps
+):
+    handler = Recorder(*[held_then_cut(clock, 30, heartbeat={"heartbeat": {}}) for _ in range(6)])
+
+    async def run():
+        async with atail(
+            config(), "*", cluster_id="c-1", reconnect=True, http=async_http(handler)
+        ) as stream:
+            return [e async for e in stream]
+
+    with pytest.raises(ConnectError):
+        asyncio.run(run())
+    assert len(handler.requests) == 6
+    assert async_sleeps == [0.5, 1, 2, 4, 8]
+
+
+def test_async_reconnect_delay_floors_at_the_backoff_and_waits_out_retry_after(
+    jitter, async_sleeps
+):
+    handler = Recorder(
+        stream_response(envelope(SAMPLES) + UNAVAILABLE),
+        stream_response(envelope(WATCH_HEARTBEAT) + UNAVAILABLE),
+        httpx.Response(503, text="overloaded", headers={"Retry-After": "9"}),
+        stream_response(envelope(WATCH_HEARTBEAT) + end_stream()),
+        stream_response(UNAVAILABLE),
+        stream_response(UNAVAILABLE),
+        stream_response(UNAVAILABLE),
+    )
+    events = []
+
+    async def run():
+        async with awatch(
+            config(),
+            "up",
+            cluster_id="c-1",
+            reconnect=True,
+            reconnect_backoff=1,
+            max_reconnect_attempts=3,
+            http=async_http(handler),
+        ) as stream:
+            async for event in stream:
+                events.append(event)
+
+    with pytest.raises(ConnectError):
+        asyncio.run(run())
+    assert [e.kind for e in events] == ["samples"]
+    # Data floors the next wait; Retry-After lengthens one; a clean end resets the count.
+    assert async_sleeps == [1, 2, 9.0, 1, 2, 4]
+    assert len(handler.requests) == 7
+
+
+def test_async_rate_limit_is_raised_not_reconnected(async_sleeps):
+    handler = Recorder(httpx.Response(429, text="slow down", headers={"Retry-After": "12"}))
+
+    async def run():
+        async with awatch(
+            config(), "up", cluster_id="c-1", reconnect=True, http=async_http(handler)
+        ) as stream:
+            return [e async for e in stream]
+
+    with pytest.raises(ConnectError) as info:
+        asyncio.run(run())
+    assert (info.value.code, info.value.retry_after) == ("resource_exhausted", 12.0)
+    assert async_sleeps == []
+    assert len(handler.requests) == 1
+
+
 class BlockingStream(ChunkStream):
     """A body that sends one message, then waits for more until httpx closes it."""
 
@@ -708,19 +1352,16 @@ def test_close_from_another_thread_during_reconnect_backoff():
     stream = open_watch(handler, reconnect=True, reconnect_backoff=30)
     thread, events, errors, first_event = iterate_in_thread(stream)
     assert first_event.wait(5)
-    # The first attempt delivered a message, so the stream reconnects at
-    # once; the second fails and waits out a 15-30s backoff.
-    deadline = time.monotonic() + 5
-    while len(handler.requests) < 2 and time.monotonic() < deadline:
-        time.sleep(0.01)
-    assert len(handler.requests) == 2
+    # The first attempt delivered a message and then failed, so the stream
+    # waits out a 30s backoff before it reconnects.
+    time.sleep(0.05)
 
     stream.close()
     thread.join(5)
 
     assert not thread.is_alive()
     assert errors == []
-    assert len(handler.requests) == 2
+    assert len(handler.requests) == 1
 
 
 def test_close_from_another_thread_interrupts_a_socket_read():

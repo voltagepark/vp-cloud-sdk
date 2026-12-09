@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import email.utils
 import json
+import math
 import random
 import re
 import socket
@@ -75,9 +77,12 @@ DEFAULT_CONNECT_TIMEOUT = 10.0
 """Seconds allowed to connect and send the request."""
 
 DEFAULT_RECONNECT_BACKOFF = 0.5
-"""Initial delay between reconnect attempts; doubles up to MAX_RECONNECT_BACKOFF."""
+"""Least delay before any reconnect, plus up to half again of jitter. It
+doubles with each consecutive failed reconnect, up to MAX_RECONNECT_BACKOFF."""
 
 MAX_RECONNECT_BACKOFF = 30.0
+"""Longest delay before a reconnect, jitter included, unless reconnect_backoff
+or the server's Retry-After is longer."""
 
 MAX_MESSAGE_BYTES = 64 << 20
 """Largest single stream message accepted. Guards against reading a non-Connect
@@ -88,19 +93,30 @@ RECONNECT_CODES = frozenset({"unavailable"})
 server ends a stream with unavailable when a replica drains; broken
 connections and read timeouts surface as unavailable too."""
 
+_DATA_KINDS = frozenset({"samples", "change", "line"})
+"""Event kinds that deliver data. An attempt that ends in an error counts
+toward max_reconnect_attempts unless it yielded one of these, or kept
+receiving messages for at least read_timeout."""
+
+_clock = time.monotonic
+
 WATCH_MODES = {"samples": "WATCH_MODE_SAMPLES", "changes": "WATCH_MODE_CHANGES"}
 
 _FLAG_COMPRESSED = 0x01
 _FLAG_END_STREAM = 0x02
 _ENVELOPE = struct.Struct(">BI")
 
-# Connect's mapping for HTTP statuses that arrive without a Connect error body.
+# Codes for HTTP statuses that arrive without a Connect error body, as from a
+# proxy or load balancer. Connect's own table
+# (https://connectrpc.com/docs/protocol#http-to-error-code), except that 400
+# and 429 take the codes Connect servers send them for: 429 is a rate limit,
+# which reconnecting at once would only prolong.
 _HTTP_STATUS_CODES = {
-    400: "internal",
+    400: "invalid_argument",
     401: "unauthenticated",
     403: "permission_denied",
     404: "unimplemented",
-    429: "unavailable",
+    429: "resource_exhausted",
     502: "unavailable",
     503: "unavailable",
     504: "unavailable",
@@ -119,6 +135,9 @@ class ConnectError(Exception):
         metadata: trailers from the end-of-stream message, if any.
         http_status: the HTTP status when the error came from a non-200
             response; None for errors sent on the stream itself.
+        retry_after: seconds from the non-200 response's Retry-After header,
+            or None. Wait at least this long before opening the stream again;
+            reconnect=True does.
     """
 
     def __init__(
@@ -129,6 +148,7 @@ class ConnectError(Exception):
         details: Optional[List[Any]] = None,
         metadata: Optional[Mapping[str, List[str]]] = None,
         http_status: Optional[int] = None,
+        retry_after: Optional[float] = None,
     ) -> None:
         super().__init__(f"{code}: {message}" if message else code)
         self.code = code
@@ -136,6 +156,7 @@ class ConnectError(Exception):
         self.details = details or []
         self.metadata = dict(metadata or {})
         self.http_status = http_status
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True)
@@ -245,9 +266,17 @@ def watch(
         include_heartbeats: also yield heartbeat events (skipped by default).
         reconnect: resume from the last cursor when the stream ends at its
             maximum lifetime, the server drains, or the connection breaks.
-        max_reconnect_attempts: consecutive reconnects that deliver nothing
-            before the last error is raised.
-        reconnect_backoff: initial delay between reconnects, in seconds.
+        max_reconnect_attempts: consecutive reconnects that end in an error
+            without delivering data (heartbeats don't count) before that error
+            is raised. Data, a clean end such as the server's maximum
+            lifetime, or messages (heartbeats included) received for at least
+            read_timeout after the reconnect resets the count. A quiet stream
+            therefore runs indefinitely, even behind a proxy that cuts long
+            connections.
+        reconnect_backoff: least delay before any reconnect, in seconds, plus
+            up to half again of jitter. It doubles with each failed reconnect,
+            up to 30s with the jitter, and is never shorter than the server's
+            Retry-After.
         read_timeout: seconds with no bytes before the connection is presumed
             dead (raises ConnectError("unavailable")). None waits forever.
         connect_timeout: seconds to connect and send the request.
@@ -293,7 +322,8 @@ def tail(
 
     The other arguments are as for `watch`. A resumed tail starts at the
     cursor's timestamp, so lines sharing it may be delivered again; dedupe on
-    `_time` + `_stream_id` if that matters.
+    `_time` + `_stream_id` if that matters. Until its first line arrives, a
+    tail without `since` reconnects from when it first opened.
     """
     config = _configuration(client)
     request = _tail_request(query, cluster_id, since, cursor)
@@ -392,6 +422,11 @@ class _Options:
     reconnect_backoff: float
     token: Callable[[], str]
 
+    def alive_after(self) -> float:
+        """Seconds an attempt must keep receiving messages to count as healthy
+        however it ends."""
+        return self.read_timeout if self.read_timeout is not None else DEFAULT_READ_TIMEOUT
+
     def timeout(self) -> httpx.Timeout:
         # httpx timeouts are per operation, never a total, so a long-lived
         # stream is only cut when no bytes arrive for read_timeout.
@@ -436,11 +471,21 @@ class _Stream(Generic[E]):
         self.reconnects = 0
         """How many times this stream has reconnected."""
         self._closed = False
+        self._opened_at: Optional[str] = None
+        self._last_message: Optional[float] = None
 
     def _body(self) -> bytes:
         request = dict(self._request)
         if self.cursor:
             request["cursor"] = self.cursor
+        elif self._procedure == TAIL_PROCEDURE and "since" not in request:
+            # Tail heartbeats carry no cursor. Until a line arrives, reopen
+            # from when the tail first opened, so lines logged while it
+            # reconnected aren't skipped.
+            if self._opened_at is None:
+                self._opened_at = rfc3339(datetime.datetime.now(datetime.timezone.utc))
+            else:
+                request["since"] = self._opened_at
         return _envelope(json.dumps(request).encode())
 
     def _check_head(self, response: httpx.Response) -> None:
@@ -459,6 +504,7 @@ class _Stream(Generic[E]):
     def _messages(self, parser: _EnvelopeParser, chunk: bytes) -> Iterator[E]:
         """Decode the complete messages in chunk; raise on end-of-stream errors."""
         for flags, payload in parser.feed(chunk):
+            self._last_message = _clock()
             if flags & _FLAG_COMPRESSED:
                 raise ConnectError("internal", "server sent a compressed message, but this client does not accept compression")
             if flags & _FLAG_END_STREAM:
@@ -485,8 +531,20 @@ class _Stream(Generic[E]):
     def _visible(self, event: E) -> bool:
         return self._options.include_heartbeats or not event.is_heartbeat
 
-    def _after_attempt(self, received: bool, failures: int, err: Optional[ConnectError]) -> Tuple[int, Optional[float]]:
+    def _healthy(self, delivered: bool, started: float) -> bool:
+        """Whether an attempt opened at started proved the stream works: it
+        yielded data, or kept receiving messages for at least read_timeout.
+        A connection that only stays open without sending doesn't count, so a
+        hung server still runs out of reconnects."""
+        last = self._last_message
+        return delivered or (last is not None and last - started >= self._options.alive_after())
+
+    def _after_attempt(
+        self, healthy: bool, failures: int, err: Optional[ConnectError]
+    ) -> Tuple[int, Optional[float]]:
         """Decide what follows one attempt; returns (failures, delay) or raises.
+        healthy is _healthy's verdict on the attempt; failures counts
+        consecutive reconnects that ended in an error without being healthy.
         A delay of None means stop iterating cleanly."""
         opts = self._options
         if self._closed:
@@ -498,17 +556,26 @@ class _Stream(Generic[E]):
             return failures, None
         if err is not None and err.code not in RECONNECT_CODES:
             raise err
-        if received:
-            # The stream delivered something (for example, it ran to its
-            # maximum lifetime): resume straight away.
-            return 0, 0.0
-        failures += 1
-        if failures > opts.max_reconnect_attempts:
-            if err is not None:
+        if err is None or healthy:
+            # A clean end such as the server's maximum lifetime, data, or a
+            # connection that held for read_timeout before something cut it:
+            # the stream works, however quiet.
+            failures = 0
+        else:
+            # The first attempt isn't a reconnect, so its failure isn't counted.
+            if self.reconnects:
+                failures += 1
+            if failures >= opts.max_reconnect_attempts:
                 raise err
-            return failures, None
-        delay = min(MAX_RECONNECT_BACKOFF, opts.reconnect_backoff * 2 ** (failures - 1))
-        return failures, delay * (0.5 + random.random() / 2)
+        return failures, self._reconnect_delay(failures, err)
+
+    def _reconnect_delay(self, failures: int, err: Optional[ConnectError]) -> float:
+        backoff = self._options.reconnect_backoff
+        doubled = backoff * 2 ** min(failures, 16)
+        delay = min(max(MAX_RECONNECT_BACKOFF, backoff), doubled * (1 + random.random() / 2))
+        if err is not None and err.retry_after is not None:
+            delay = max(delay, err.retry_after)
+        return delay
 
 
 class ServerStream(_Stream[E]):
@@ -598,18 +665,19 @@ class ServerStream(_Stream[E]):
     def _run(self) -> Generator[E, None, None]:
         failures = 0
         while not self._closed:
-            received = False
+            delivered = False
             err: Optional[ConnectError] = None
+            started, self._last_message = _clock(), None
             try:
                 for event in self._attempt():
-                    received = True
+                    delivered = delivered or event.kind in _DATA_KINDS
                     if self._closed:
                         return
                     if self._visible(event):
                         yield event
             except ConnectError as e:
                 err = e
-            failures, delay = self._after_attempt(received, failures, err)
+            failures, delay = self._after_attempt(self._healthy(delivered, started), failures, err)
             if delay is None:
                 return
             if self._wake.wait(delay):
@@ -690,16 +758,17 @@ class AsyncServerStream(_Stream[E]):
     async def _run(self) -> AsyncGenerator[E, None]:
         failures = 0
         while True:
-            received = False
+            delivered = False
             err: Optional[ConnectError] = None
+            started, self._last_message = _clock(), None
             try:
                 async for event in self._attempt():
-                    received = True
+                    delivered = delivered or event.kind in _DATA_KINDS
                     if self._visible(event):
                         yield event
             except ConnectError as e:
                 err = e
-            failures, delay = self._after_attempt(received, failures, err)
+            failures, delay = self._after_attempt(self._healthy(delivered, started), failures, err)
             if delay is None:
                 return
             await asyncio.sleep(delay)
@@ -840,15 +909,40 @@ def _json(payload: bytes) -> Dict[str, Any]:
 
 def _http_error(response: httpx.Response) -> ConnectError:
     status = response.status_code
+    retry_after = _retry_after(response.headers.get("retry-after"))
     body: Any = None
     try:
         body = response.json()
     except ValueError:
         pass
     if isinstance(body, dict) and body.get("code"):
-        return ConnectError(str(body["code"]), str(body.get("message") or ""), details=body.get("details"), http_status=status)
+        return ConnectError(
+            str(body["code"]),
+            str(body.get("message") or ""),
+            details=body.get("details"),
+            http_status=status,
+            retry_after=retry_after,
+        )
     text = response.text.strip()[:300]
-    return ConnectError(_HTTP_STATUS_CODES.get(status, "unknown"), text or f"HTTP {status}", http_status=status)
+    return ConnectError(_HTTP_STATUS_CODES.get(status, "unknown"), text or f"HTTP {status}",
+                        http_status=status, retry_after=retry_after)
+
+
+def _retry_after(value: Optional[str]) -> Optional[float]:
+    """Seconds from a Retry-After header: delay-seconds or an HTTP-date."""
+    if not value or not value.strip():
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        try:
+            when = email.utils.parsedate_to_datetime(value)
+        except (TypeError, ValueError, IndexError):
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=datetime.timezone.utc)
+        seconds = (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+    return max(0.0, seconds) if math.isfinite(seconds) else None
 
 
 def _transport_error(err: httpx.TransportError, options: _Options) -> ConnectError:
