@@ -96,10 +96,35 @@ class TestSanitizeForSerialization:
         result = self._client().sanitize_for_serialization((1, "two"))
         assert result == (1, "two")
 
-    def test_datetime(self):
-        dt = datetime.datetime(2024, 1, 15, 12, 30, 0)
-        result = self._client().sanitize_for_serialization(dt)
-        assert result == dt.isoformat()
+    def test_naive_datetime(self):
+        with pytest.raises(ValueError, match="timezone-aware"):
+            self._client().sanitize_for_serialization(datetime.datetime(2024, 1, 15))
+
+    def test_naive_datetime_names_nested_field(self):
+        aware = datetime.datetime(2024, 1, 15, tzinfo=datetime.timezone.utc)
+        body = {"windows": [{"start": aware, "end": datetime.datetime(2024, 1, 15)}]}
+        with pytest.raises(ValueError, match=r"^windows\[0\]\.end must be timezone-aware"):
+            self._client().sanitize_for_serialization(body)
+
+    def test_datetime_without_utcoffset(self):
+        class NullOffset(datetime.tzinfo):
+            def utcoffset(self, dt):
+                return None
+
+            def dst(self, dt):
+                return None
+
+            def tzname(self, dt):
+                return None
+
+        dt = datetime.datetime(2024, 1, 15, tzinfo=NullOffset())
+        with pytest.raises(ValueError, match="timezone-aware"):
+            self._client().sanitize_for_serialization(dt)
+
+    def test_aware_datetime(self):
+        offset = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        dt = datetime.datetime(2024, 1, 15, 0, 30, 0, 123456, tzinfo=offset)
+        assert self._client().sanitize_for_serialization(dt) == "2024-01-14T19:00:00.123456Z"
 
     def test_date(self):
         d = datetime.date(2024, 1, 15)
@@ -356,6 +381,35 @@ class TestUpdateParamsForAuth:
         auth_setting = {"type": "api_key", "in": "query", "key": "api_key", "value": "mykey"}
         client._apply_auth_params(headers, queries, "/", "GET", None, auth_setting)
         assert ("api_key", "mykey") in queries
+
+    def test_query_auth_sanitizes_value(self):
+        client = self._client()
+        queries = []
+        auth_setting = {
+            "type": "api_key",
+            "in": "query",
+            "key": "api_key",
+            "value": SecretStr("mykey"),
+        }
+        client._apply_auth_params({}, queries, "/", "GET", None, auth_setting)
+        assert queries == [("api_key", "mykey")]
+
+    def test_param_serialize_query_datetime_validates_before_auth(self):
+        config = Configuration(host="https://test.example.com", access_token="test-token")
+        client = ApiClient(config)
+        naive = datetime.datetime(2024, 1, 15, 12, 0)
+        with patch.object(config, "auth_settings", side_effect=AssertionError("auth called")):
+            with pytest.raises(ValueError, match="^since must be timezone-aware"):
+                client.param_serialize(
+                    "GET", "/items", query_params=[("since", naive)], auth_settings=["bearerAuth"]
+                )
+
+        offset = datetime.timezone(datetime.timedelta(hours=-5))
+        aware = datetime.datetime(2024, 1, 15, 12, 0, 0, 500, tzinfo=offset)
+        _, url, _, _, _ = client.param_serialize(
+            "GET", "/items", query_params=[("since", aware)], auth_settings=["bearerAuth"]
+        )
+        assert url == "https://test.example.com/items?since=2024-01-15T17%3A00%3A00.000500Z"
 
     def test_invalid_auth_location(self):
         client = self._client()

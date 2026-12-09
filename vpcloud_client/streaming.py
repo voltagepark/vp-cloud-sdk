@@ -44,6 +44,7 @@ from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, Generator
 
 import httpx
 
+from vpcloud_client._timestamps import rfc3339
 from vpcloud_client.durations import Duration, to_duration_seconds
 from vpcloud_client.results import Series, _decode_json_bytes, to_series
 
@@ -367,7 +368,7 @@ def _tail_request(query: str, cluster_id: str, since: Optional[datetime.datetime
         raise ValueError("tail needs a cluster_id")
     request: Dict[str, Any] = {"clusterId": cluster_id, "query": query}
     if since is not None:
-        request["since"] = _rfc3339(since)
+        request["since"] = rfc3339(since, "since")
     if cursor:
         request["cursor"] = cursor
     return request
@@ -810,12 +811,6 @@ def _watch_queries(queries: Queries) -> List[Dict[str, str]]:
     if not pairs:
         raise ValueError("watch needs at least one query")
     return [{"name": str(name), "query": str(query)} for name, query in pairs]
-
-
-def _rfc3339(value: datetime.datetime) -> str:
-    if value.tzinfo is None:
-        raise ValueError("since must be timezone-aware, e.g. datetime.datetime.now(datetime.timezone.utc)")
-    return value.astimezone(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _envelope(payload: bytes) -> bytes:

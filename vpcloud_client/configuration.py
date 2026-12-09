@@ -398,7 +398,7 @@ class Configuration:
         """
 
         self.datetime_format = "%Y-%m-%dT%H:%M:%S.%f%z"
-        """datetime format
+        """Ignored: request datetimes are always sent as UTC RFC 3339 timestamps.
         """
 
         self.date_format = "%Y-%m-%d"
@@ -808,7 +808,7 @@ class Configuration:
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: 1.0.0\n"\
-               "SDK Package Version: 3.2.1".\
+               "SDK Package Version: 3.3.0".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self) -> List[HostSetting]:

@@ -28,6 +28,7 @@ from typing import Tuple, Optional, List, Dict, Union
 from pydantic import SecretStr
 
 from vpcloud_client.configuration import OBSERVATORY_ORG_WIDE_PATHS, Configuration
+from vpcloud_client._timestamps import rfc3339
 from vpcloud_client.api_response import ApiResponse, T as ApiResponseT
 import vpcloud_client.models
 from vpcloud_client import rest
@@ -91,7 +92,7 @@ class ApiClient:
             self.default_headers[header_name] = header_value
         self.cookie = cookie
         # Set default User-Agent.
-        self.user_agent = 'vpcloud-client/3.2.1/python'
+        self.user_agent = 'vpcloud-client/3.3.0/python'
         self.client_side_validation = configuration.client_side_validation
 
     def __enter__(self):
@@ -219,6 +220,14 @@ class ApiClient:
             if files:
                 post_params.extend(self.files_parameters(files))
 
+        if body is not None:
+            body = self.sanitize_for_serialization(body)
+        if query_params:
+            query_params = [
+                (key, self.sanitize_for_serialization(value, key))
+                for key, value in query_params
+            ]
+
         # request host. Observatory operations always go to observatory_host, or
         # observatory_org_host for org-wide ones: ignore_operation_servers
         # redirects only Harbor operations.
@@ -246,16 +255,11 @@ class ApiClient:
             service=_service,
         )
 
-        # body
-        if body:
-            body = self.sanitize_for_serialization(body)
-
         # request url
         url = request_host + resource_path
 
         # query parameters
         if query_params:
-            query_params = self.sanitize_for_serialization(query_params)
             url_query = self.parameters_to_url_query(
                 query_params,
                 collection_formats
@@ -513,20 +517,20 @@ class ApiClient:
             raw_data = response_data.data
         )
 
-    def sanitize_for_serialization(self, obj):
+    def sanitize_for_serialization(self, obj, _field=None):
         """Builds a JSON POST object.
 
         If obj is None, return None.
         If obj is SecretStr, return obj.get_secret_value()
         If obj is str, int, long, float, bool, return directly.
-        If obj is datetime.datetime, datetime.date
-            convert to string in iso8601 format.
+        Serialize aware datetimes as UTC RFC 3339 timestamps and dates as ISO dates.
         If obj is decimal.Decimal return string representation.
         If obj is list, sanitize each element in the list.
         If obj is dict, return the dict.
         If obj is OpenAPI model, return the properties dict.
 
         :param obj: The data to serialize.
+        :param _field: JSON path of obj, named in timestamp errors.
         :return: The serialized form of data.
         """
         if obj is None:
@@ -541,13 +545,17 @@ class ApiClient:
             return str(obj)
         elif isinstance(obj, list):
             return [
-                self.sanitize_for_serialization(sub_obj) for sub_obj in obj
+                self.sanitize_for_serialization(sub_obj, f"{_field or ''}[{i}]")
+                for i, sub_obj in enumerate(obj)
             ]
         elif isinstance(obj, tuple):
             return tuple(
-                self.sanitize_for_serialization(sub_obj) for sub_obj in obj
+                self.sanitize_for_serialization(sub_obj, f"{_field or ''}[{i}]")
+                for i, sub_obj in enumerate(obj)
             )
-        elif isinstance(obj, (datetime.datetime, datetime.date)):
+        elif isinstance(obj, datetime.datetime):
+            return rfc3339(obj, _field) if _field else rfc3339(obj)
+        elif isinstance(obj, datetime.date):
             return obj.isoformat()
         elif isinstance(obj, decimal.Decimal):
             return str(obj)
@@ -567,10 +575,10 @@ class ApiClient:
 
         if isinstance(obj_dict, list):
             # here we handle instances that can either be a list or something else, and only became a real list by calling to_dict()
-            return self.sanitize_for_serialization(obj_dict)
+            return self.sanitize_for_serialization(obj_dict, _field)
 
         return {
-            key: self.sanitize_for_serialization(val)
+            key: self.sanitize_for_serialization(val, f"{_field}.{key}" if _field else str(key))
             for key, val in obj_dict.items()
         }
 
@@ -862,7 +870,8 @@ class ApiClient:
             if auth_setting['type'] != 'http-signature':
                 headers[auth_setting['key']] = auth_setting['value']
         elif auth_setting['in'] == 'query':
-            queries.append((auth_setting['key'], auth_setting['value']))
+            value = self.sanitize_for_serialization(auth_setting['value'])
+            queries.append((auth_setting['key'], value))
         else:
             raise ApiValueError(
                 'Authentication token must be in `query` or `header`'

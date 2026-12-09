@@ -75,6 +75,18 @@ class TestStorageApi:
         assert kwargs['headers']['Content-Type'] == 'application/json'
         assert 'Idempotency-Key' in kwargs['headers']
 
+    def test_protection_policy_timestamp(self, api):
+        policy = StorageProtectionPolicy(startAt="2026-01-01T10:00:00")
+        request = AddStorageViewRequest(mountPoint='/data', size=MIB, protectionPolicy=policy)
+        with mock_request(api, json_response(202, VIEW_JSON)) as rest:
+            with pytest.raises(ValueError, match="^protectionPolicy.startAt must be timezone-aware"):
+                api.add_storage_view(FLEET_ID, request)
+            rest.assert_not_called()
+            request.protection_policy.start_at = "2026-01-01T10:00:00+02:00"
+            api.add_storage_view(FLEET_ID, request)
+        body = rest.call_args.kwargs['body']
+        assert body['protectionPolicy']['startAt'] == '2026-01-01T08:00:00Z'
+
     def test_add_storage_view_with_explicit_idempotency_key(self, api):
         request = AddStorageViewRequest(mountPoint='/data', size=10 * MIB)
         with mock_request(api, json_response(202, VIEW_JSON)) as rest:

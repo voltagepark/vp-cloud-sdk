@@ -125,6 +125,42 @@ def test_range_query_step_is_sent_in_seconds(wire, step):
     assert [(json.loads(b) if isinstance(b, str) else b)["step"] for b in bodies] == ["300s", "300s"]
 
 
+@pytest.mark.parametrize("api_type,method,model,field", [
+    (vpcloud_client.MetricsApi, "query_metrics", QueryRequest, "time"),
+    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, "start"),
+    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, "end"),
+    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, "start"),
+    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, "end"),
+])
+def test_query_timestamps(wire, api_type, method, model, field):
+    config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
+    naive = datetime.datetime(2026, 12, 7, 12, 21, 26, 69490)
+    aware = naive.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=-5)))
+    with vpcloud_client.ApiClient(config) as api:
+        call = getattr(api_type(api), method)
+        with pytest.raises(ValueError, match=f"^{field} must be timezone-aware"):
+            call("c-1", model(query="up", **{field: naive}))
+        assert not wire["mints"]
+        assert not wire["requests"]
+        call("c-1", model(query="up", **{field: aware}))
+    body = wire["requests"][0]["body"]
+    assert body[field] == "2026-12-07T17:21:26.069490Z"
+
+
+@pytest.mark.parametrize("field", ["start", "end"])
+def test_audit_timestamp_strings(wire, field):
+    config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
+    with vpcloud_client.ApiClient(config) as api:
+        audit = vpcloud_client.KubernetesAuditApi(api)
+        request = vpcloud_client.CreateAuditQueryRequest(**{field: "2026-01-01T10:00:00"})
+        with pytest.raises(ValueError, match=f"^{field} must be timezone-aware"):
+            audit.create_audit_query("c-1", request)
+        assert not wire["mints"] and not wire["requests"]
+        request = vpcloud_client.CreateAuditQueryRequest(**{field: "2026-01-01T10:00:00+02:00"})
+        audit.create_audit_query("c-1", request)
+    assert wire["requests"][0]["body"][field] == "2026-01-01T08:00:00Z"
+
+
 def test_beta_uses_the_dev_tenant(wire):
     query(vpcloud_client.Configuration(
         client_id="cid", client_secret="secret", observatory_host="https://beta.observatory.voltagepark.com"))

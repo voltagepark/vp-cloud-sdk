@@ -220,8 +220,9 @@ def test_bad_arguments():
         watch(config(), [], http=sync_http(Recorder()))
     with pytest.raises(ValueError, match="cluster_id"):
         tail(config(), "*", cluster_id="", http=sync_http(Recorder()))
-    with pytest.raises(ValueError, match="timezone-aware"):
-        tail(config(), "*", cluster_id="c-1", since=datetime.datetime(2026, 1, 1), http=sync_http(Recorder()))
+    for start_tail in (tail, atail):
+        with pytest.raises(ValueError, match="since must be timezone-aware"):
+            start_tail(config(), "*", cluster_id="c-1", since=datetime.datetime(2026, 1, 1))
     with pytest.raises(TypeError, match="ApiClient or Configuration"):
         watch(httpx.Client(base_url=BASE_URL), "up")
 
@@ -438,7 +439,8 @@ def test_tail_decodes_lines_and_heartbeats():
     line = {"_time": "2026-10-21T09:00:00.5Z", "_msg": "hello", "_stream": '{app="x"}'}
     data = envelope({"lineJson": b64json(line), "cursor": line["_time"]}) + envelope({"heartbeat": {}}) + end_stream()
     handler = Recorder(stream_response(data))
-    since = datetime.datetime(2026, 10, 21, 8, 0, tzinfo=UTC)
+    offset = datetime.timezone(datetime.timedelta(hours=2))
+    since = datetime.datetime(2026, 10, 21, 10, 0, tzinfo=offset)
     with tail(config(), "*", cluster_id="c-1", since=since, include_heartbeats=True, http=sync_http(handler)) as stream:
         events = list(stream)
         assert stream.cursor == line["_time"]
