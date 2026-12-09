@@ -571,6 +571,7 @@ def test_missing_and_partial_credentials_fail_before_any_request(wire):
 ORD1_OBS = "https://ord1.observatory.voltagepark.com"
 SEA1_OBS = "https://sea1.observatory.voltagepark.com"
 DFW2_OBS = "https://dfw2.observatory.voltagepark.com"
+BETA_OBS = "https://beta.observatory.voltagepark.com"
 
 
 def obs_config(**kwargs):
@@ -604,17 +605,35 @@ def routed(per_cluster, org_wide):
     ]
 
 
-@pytest.mark.parametrize("arg,env,region,expected", [
-    ("https://arg.example", "https://env.example", "ord1", "https://arg.example"),
-    (None, "https://env.example", "ord1", "https://env.example"),
-    (None, None, "ord1", ORD1_OBS),
-    (None, None, None, OBS),
+@pytest.mark.parametrize("arg,env,region,expected,org_wide", [
+    ("https://arg.example", "https://env.example", "ord1", "https://arg.example", ORD1_OBS),
+    (None, "https://env.example", "ord1", "https://env.example", ORD1_OBS),
+    (None, "https://env.example", None, "https://env.example", OBS),
+    (None, None, "ord1", ORD1_OBS, ORD1_OBS),
+    (None, None, None, OBS, OBS),
 ])
-def test_observatory_host_precedence_is_argument_env_region_default(wire, monkeypatch, arg, env, region, expected):
+def test_observatory_host_precedence_is_argument_env_region_default(wire, monkeypatch, arg, env, region, expected, org_wide):
     if env:
         monkeypatch.setenv("VPCLOUD_OBSERVATORY_HOST", env)
     config = obs_config(observatory_host=arg, region=region)
-    assert observatory_urls(wire, config) == routed(expected, expected)
+    assert observatory_urls(wire, config) == routed(expected, org_wide)
+
+
+@pytest.mark.parametrize("arg,env,kwargs,expected", [
+    ("https://org-arg.example/", "https://org-env.example", {"region": "ord1"}, "https://org-arg.example"),
+    (None, "https://org-env.example", {"region": "ord1"}, "https://org-env.example"),
+    (None, "https://org-env.example", {"observatory_host": BETA_OBS}, "https://org-env.example"),
+    (None, None, {"observatory_host": BETA_OBS}, BETA_OBS),
+    (None, None, {"observatory_host": "http://localhost:8080", "observatory_auth0_domain": DEV}, BETA_OBS),
+    (None, None, {"region": "ord1"}, ORD1_OBS),
+    (None, None, {"region": "sea1"}, OBS),
+    (None, None, {}, OBS),
+])
+def test_org_host_precedence_is_argument_env_beta_region_default(wire, monkeypatch, arg, env, kwargs, expected):
+    if env:
+        monkeypatch.setenv("VPCLOUD_OBSERVATORY_ORG_HOST", env)
+    config = obs_config(observatory_org_host=arg, **kwargs)
+    assert observatory_urls(wire, config) == routed(config.observatory_host, expected)
 
 
 @pytest.mark.parametrize("region,per_cluster,org_wide", [
@@ -663,14 +682,20 @@ def test_org_wide_host_skips_a_regional_endpoint_without_org_metrics(wire):
     assert (config.observatory_host, config.observatory_org_host) == (SEA1_OBS, OBS)
 
 
-@pytest.mark.parametrize("region,override", [
-    ("ord1", "https://observatory.voltagepark.com/"),
-    ("sea1", "https://proxy.example/"),
+@pytest.mark.parametrize("region,override,org_wide", [
+    ("ord1", "https://observatory.voltagepark.com/", ORD1_OBS),
+    ("sea1", "https://proxy.example/", OBS),
+    (None, "http://localhost:8080", OBS),
 ])
-def test_explicit_observatory_host_wins_for_every_call(wire, region, override):
+def test_observatory_host_does_not_move_org_wide_calls(wire, region, override, org_wide):
     config = obs_config(region=region, observatory_host=override)
-    expected = override.rstrip("/")
-    assert observatory_urls(wire, config) == routed(expected, expected)
+    assert observatory_urls(wire, config) == routed(override.rstrip("/"), org_wide)
+
+
+def test_org_host_moves_only_org_wide_calls(wire):
+    config = obs_config(region="sea1", observatory_host="http://localhost:8080", observatory_org_host="http://localhost:8081/")
+    assert observatory_urls(wire, config) == routed("http://localhost:8080", "http://localhost:8081")
+    assert wire["mints"] == [(PROD, OBS)]
 
 
 def test_observatory_host_follows_later_changes(wire):
@@ -679,7 +704,11 @@ def test_observatory_host_follows_later_changes(wire):
     config.region = "ord1"
     assert (config.observatory_host, config.observatory_org_host) == (ORD1_OBS, ORD1_OBS)
     config.observatory_host = "https://proxy.example/"
-    assert (config.observatory_host, config.observatory_org_host) == ("https://proxy.example", "https://proxy.example")
+    assert (config.observatory_host, config.observatory_org_host) == ("https://proxy.example", ORD1_OBS)
+    config.observatory_org_host = "https://proxy.example/"
+    assert config.observatory_org_host == "https://proxy.example"
+    config.observatory_org_host = None
+    assert config.observatory_org_host == ORD1_OBS
     config.observatory_host = None
     assert config.observatory_host == ORD1_OBS
     config.server_index = 1
@@ -696,3 +725,14 @@ def test_beta_endpoint_keeps_the_dev_tenant_with_a_region(wire):
     beta = "https://beta.observatory.voltagepark.com"
     assert observatory_urls(wire, obs_config(region="ord1", observatory_host=beta)) == routed(beta, beta)
     assert wire["mints"] == [(DEV, OBS)]
+
+
+def test_beta_from_the_environment_keeps_org_wide_calls_on_beta(wire, monkeypatch):
+    monkeypatch.setenv("VPCLOUD_OBSERVATORY_HOST", BETA_OBS)
+    assert observatory_urls(wire, obs_config()) == routed(BETA_OBS, BETA_OBS)
+    monkeypatch.delenv("VPCLOUD_OBSERVATORY_HOST")
+    monkeypatch.setenv("VPCLOUD_OBSERVATORY_AUTH0_DOMAIN", DEV)
+    assert obs_config(observatory_host="http://localhost:8080").observatory_org_host == BETA_OBS
+    monkeypatch.setenv("VPCLOUD_OBSERVATORY_ORG_HOST", "http://localhost:8081")
+    assert obs_config(observatory_host="http://localhost:8080").observatory_org_host == "http://localhost:8081"
+    assert {mint[0] for mint in wire["mints"]} == {DEV}

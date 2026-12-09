@@ -279,7 +279,7 @@ def test_tail_requires_query(stream, query):
         stream(config(), query, cluster_id="c")
 
 
-def test_default_http_targets_observatory_host():
+def test_default_http_targets_observatory_host(no_region_env):
     stream = watch(config(observatory_host="https://beta.observatory.voltagepark.com"), "up", cluster_id="c-1")
     assert str(stream._http.base_url) == "https://beta.observatory.voltagepark.com"
     stream.close()
@@ -288,7 +288,12 @@ def test_default_http_targets_observatory_host():
 
 @pytest.fixture
 def no_region_env(monkeypatch, tmp_path):
-    for k in ("VPCLOUD_REGION", "VPCLOUD_OBSERVATORY_HOST"):
+    for k in (
+        "VPCLOUD_REGION",
+        "VPCLOUD_OBSERVATORY_HOST",
+        "VPCLOUD_OBSERVATORY_ORG_HOST",
+        "VPCLOUD_OBSERVATORY_AUTH0_DOMAIN",
+    ):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(vpcloud_client.credentials.CredentialProvider, "CREDENTIALS_FILE", tmp_path / "credentials")
 
@@ -321,11 +326,12 @@ def opened_base_urls(cfg):
     ({"region": "iad1"}, DEFAULT, DEFAULT),
     ({"region": "sea1"}, SEA1, DEFAULT),
     ({"region": "dfw2"}, DFW2, DEFAULT),
-    ({"region": "ord1", "observatory_host": "https://proxy.example"}, "https://proxy.example", "https://proxy.example"),
+    ({"region": "ord1", "observatory_host": "https://proxy.example"}, "https://proxy.example", ORD1),
+    ({"region": "sea1", "observatory_host": "https://proxy.example"}, "https://proxy.example", DEFAULT),
     (
-        {"region": "sea1", "observatory_host": "https://proxy.example"},
+        {"region": "sea1", "observatory_host": "https://proxy.example", "observatory_org_host": "https://org.example"},
         "https://proxy.example",
-        "https://proxy.example",
+        "https://org.example",
     ),
 ])
 def test_streams_open_against_the_regions_endpoint(no_region_env, kwargs, per_cluster, org_wide):

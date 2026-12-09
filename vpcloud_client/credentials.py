@@ -103,6 +103,10 @@ OBSERVATORY_REGIONS: Dict[str, ObservatoryEndpoint] = {
     "ord1": ObservatoryEndpoint("https://ord1.observatory.voltagepark.com", org_metrics=True),
 }
 
+# Beta's Observability endpoint serves its clusters and its org-wide metrics,
+# with tokens from beta's Auth0 tenant.
+OBSERVATORY_BETA_HOST = "https://beta.observatory.voltagepark.com"
+
 REGION_HELP = (
     "Pass Configuration(region=...), set VPCLOUD_REGION, or add region to your "
     "~/.voltagepark/credentials profile. Valid regions: " + ", ".join(HARBOR_REGIONS) + "."
@@ -331,7 +335,7 @@ class Auth0TokenManager:
     @staticmethod
     def observatory_auth0_domain(host: str) -> str:
         """The Auth0 tenant whose tokens the Observatory gateway at host accepts."""
-        if Auth0TokenManager._hostname(host) == "beta.observatory.voltagepark.com":
+        if Auth0TokenManager._hostname(host) == Auth0TokenManager._hostname(OBSERVATORY_BETA_HOST):
             return Auth0TokenManager.OBSERVATORY_BETA_AUTH0_DOMAIN
         return Auth0TokenManager.AUTH0_DOMAIN
     

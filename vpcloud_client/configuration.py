@@ -25,6 +25,7 @@ import urllib3
 
 from vpcloud_client.credentials import (
     HARBOR_REGIONS,
+    OBSERVATORY_BETA_HOST,
     OBSERVATORY_DEFAULT_HOST,
     OBSERVATORY_REGIONS,
     REGION_HELP,
@@ -157,9 +158,16 @@ class Configuration:
       Falls back to VPCLOUD_REGION, then the credentials file profile's region, when
       host isn't set. The Observability APIs don't need it, but it also picks their
       endpoint (see observatory_host).
-    :param observatory_host: Base url of the Observability APIs (metrics, logs, audit).
-      Falls back to VPCLOUD_OBSERVATORY_HOST, then the region's Observability endpoint,
-      then https://observatory.voltagepark.com.
+    :param observatory_host: Base url of the Observability APIs (metrics, logs, audit),
+      except org-wide metrics (see observatory_org_host). Falls back to
+      VPCLOUD_OBSERVATORY_HOST, then the region's Observability endpoint, then
+      https://observatory.voltagepark.com.
+    :param observatory_org_host: Base url for org-wide metrics. Falls back to
+      VPCLOUD_OBSERVATORY_ORG_HOST, then https://beta.observatory.voltagepark.com
+      when Observatory tokens come from beta's tenant (observatory_host is beta's
+      endpoint, or observatory_auth0_domain is beta's tenant), then the region's
+      Observability endpoint if it serves org-wide metrics, then
+      https://observatory.voltagepark.com. observatory_host never changes it.
     :param ignore_operation_servers
       Boolean to ignore operation servers for the API client.
       Config will use `host` as the base url regardless of the operation servers.
@@ -233,6 +241,7 @@ class Configuration:
         observatory_host: Optional[str] = None,
         observatory_access_token: Optional[str] = None,
         observatory_auth0_domain: Optional[str] = None,
+        observatory_org_host: Optional[str] = None,
     ) -> None:
         """Constructor
         """
@@ -294,6 +303,7 @@ class Configuration:
         """
         import os
         self.observatory_host = observatory_host or os.environ.get("VPCLOUD_OBSERVATORY_HOST")
+        self.observatory_org_host = observatory_org_host or os.environ.get("VPCLOUD_OBSERVATORY_ORG_HOST")
         self.observatory_access_token = observatory_access_token
         """Observatory-audience access token. Never taken from access_token,
            which is for the Harbor API.
@@ -746,6 +756,11 @@ class Configuration:
             audience=audience,
         )
 
+    def _observatory_token_domain(self) -> str:
+        """The Auth0 tenant that issues Observatory tokens: observatory_auth0_domain,
+        else the tenant observatory_host trusts."""
+        return self.observatory_auth0_domain or Auth0TokenManager.observatory_auth0_domain(self.observatory_host)
+
     def _resolve_observatory_token(self) -> str:
         """Resolve an Observatory-audience token for observatory_host.
 
@@ -776,7 +791,7 @@ class Configuration:
                 "observatory_access_token, or add client_id and client_secret to "
                 f"~/.voltagepark/credentials{hint}."
             )
-        domain = self.observatory_auth0_domain or Auth0TokenManager.observatory_auth0_domain(self.observatory_host)
+        domain = self._observatory_token_domain()
         manager = self._observatory_token_managers.get(domain)
         if manager is None or manager.client_id != client_id or manager.client_secret != client_secret:
             manager = Auth0TokenManager(
@@ -808,7 +823,7 @@ class Configuration:
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: 1.0.0\n"\
-               "SDK Package Version: 4.1.0".\
+               "SDK Package Version: 4.2.0".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self) -> List[HostSetting]:
@@ -947,7 +962,8 @@ class Configuration:
 
     @observatory_host.setter
     def observatory_host(self, value: Optional[str]) -> None:
-        """Send every Observability request to value; None picks it by region again."""
+        """Send every Observability request but org-wide metrics to value; None
+        picks it by region again."""
         self._observatory_host = value.rstrip("/") if value else None
 
     @property
@@ -955,11 +971,21 @@ class Configuration:
         """Base URL for org-wide metrics: query_org_metrics, query_org_metrics_range
         and watch without cluster_id.
 
-        observatory_host if set (argument or VPCLOUD_OBSERVATORY_HOST), else the
-        region's Observability endpoint if it serves org-wide metrics, else
-        https://observatory.voltagepark.com.
+        observatory_org_host if set (argument or VPCLOUD_OBSERVATORY_ORG_HOST),
+        else https://beta.observatory.voltagepark.com when Observatory tokens
+        come from beta's tenant, else the region's Observability endpoint if it
+        serves org-wide metrics, else https://observatory.voltagepark.com.
+        observatory_host never changes it: a proxy or local gateway for
+        per-cluster calls needs observatory_org_host set too.
         """
-        if self._observatory_host:
-            return self._observatory_host
+        if self._observatory_org_host:
+            return self._observatory_org_host
+        if self._observatory_token_domain() == Auth0TokenManager.OBSERVATORY_BETA_AUTH0_DOMAIN:
+            return OBSERVATORY_BETA_HOST
         endpoint = OBSERVATORY_REGIONS.get(self._observatory_region() or "")
         return endpoint.host if endpoint and endpoint.org_metrics else OBSERVATORY_DEFAULT_HOST
+
+    @observatory_org_host.setter
+    def observatory_org_host(self, value: Optional[str]) -> None:
+        """Send org-wide metrics to value; None picks the host as described above."""
+        self._observatory_org_host = value.rstrip("/") if value else None
