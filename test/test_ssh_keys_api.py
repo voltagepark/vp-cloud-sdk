@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.ssh_keys_api import SSHKeysApi
+from vpcloud_client.api.ssh_keys_api import SSHKeysAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestSSHKeysApi:
-    """SSHKeysApi unit tests"""
+class TestSSHKeysAPI:
+    """SSHKeysAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return SSHKeysApi(api_client=ApiClient(config))
+        return SSHKeysAPI(api_client=ApiClient(config))
 
     def test_add_fleet_ssh_key_success(self, api_instance):
         """Test successful add_fleet_ssh_key request.

@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.metrics_api import MetricsApi
+from vpcloud_client.api.metrics_api import MetricsAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestMetricsApi:
-    """MetricsApi unit tests"""
+class TestMetricsAPI:
+    """MetricsAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return MetricsApi(api_client=ApiClient(config))
+        return MetricsAPI(api_client=ApiClient(config))
 
     def test_query_metrics_success(self, api_instance):
         """Test successful query_metrics request.

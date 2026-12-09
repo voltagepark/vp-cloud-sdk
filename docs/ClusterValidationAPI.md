@@ -1,14 +1,14 @@
-# vpcloud_client.ClusterValidationApi
+# vpcloud_client.ClusterValidationAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**get_cluster_validation_detail**](ClusterValidationApi.md#get_cluster_validation_detail) | **GET** /v1/fleets/{fleetId}/cluster-validation/{validationId}/details | Get cluster validation run details
-[**get_cluster_validation_report**](ClusterValidationApi.md#get_cluster_validation_report) | **GET** /v1/fleets/{fleetId}/cluster-validation/{validationId}/report | Get cluster validation run report
-[**list_cluster_validation_tests**](ClusterValidationApi.md#list_cluster_validation_tests) | **GET** /v1/fleets/{fleetId}/cluster-validation/tests | List available cluster validation tests
-[**list_cluster_validations**](ClusterValidationApi.md#list_cluster_validations) | **GET** /v1/fleets/{fleetId}/cluster-validation | List recent cluster validation runs
-[**trigger_cluster_validation**](ClusterValidationApi.md#trigger_cluster_validation) | **POST** /v1/fleets/{fleetId}/cluster-validation | Start a cluster validation run
+[**get_cluster_validation_detail**](ClusterValidationAPI.md#get_cluster_validation_detail) | **GET** /v1/fleets/{fleetId}/cluster-validation/{validationId}/details | Get cluster validation run details
+[**get_cluster_validation_report**](ClusterValidationAPI.md#get_cluster_validation_report) | **GET** /v1/fleets/{fleetId}/cluster-validation/{validationId}/report | Get cluster validation run report
+[**list_cluster_validation_tests**](ClusterValidationAPI.md#list_cluster_validation_tests) | **GET** /v1/fleets/{fleetId}/cluster-validation/tests | List available cluster validation tests
+[**list_cluster_validations**](ClusterValidationAPI.md#list_cluster_validations) | **GET** /v1/fleets/{fleetId}/cluster-validation | List recent cluster validation runs
+[**trigger_cluster_validation**](ClusterValidationAPI.md#trigger_cluster_validation) | **POST** /v1/fleets/{fleetId}/cluster-validation | Start a cluster validation run
 
 
 # **get_cluster_validation_detail**
@@ -34,17 +34,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClusterValidationApi(api_client)
+    api_instance = vpcloud_client.ClusterValidationAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     validation_id = 56 # int | Cluster-validation run id (from the trigger or list response).
 
     try:
         # Get cluster validation run details
         api_response = api_instance.get_cluster_validation_detail(fleet_id, validation_id)
-        print("The response of ClusterValidationApi->get_cluster_validation_detail:\n")
+        print("The response of ClusterValidationAPI->get_cluster_validation_detail:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClusterValidationApi->get_cluster_validation_detail: %s\n" % e)
+        print("Exception when calling ClusterValidationAPI->get_cluster_validation_detail: %s\n" % e)
 ```
 
 
@@ -105,17 +105,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClusterValidationApi(api_client)
+    api_instance = vpcloud_client.ClusterValidationAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     validation_id = 56 # int | Cluster-validation run id (from the trigger or list response).
 
     try:
         # Get cluster validation run report
         api_response = api_instance.get_cluster_validation_report(fleet_id, validation_id)
-        print("The response of ClusterValidationApi->get_cluster_validation_report:\n")
+        print("The response of ClusterValidationAPI->get_cluster_validation_report:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClusterValidationApi->get_cluster_validation_report: %s\n" % e)
+        print("Exception when calling ClusterValidationAPI->get_cluster_validation_report: %s\n" % e)
 ```
 
 
@@ -176,16 +176,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClusterValidationApi(api_client)
+    api_instance = vpcloud_client.ClusterValidationAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
 
     try:
         # List available cluster validation tests
         api_response = api_instance.list_cluster_validation_tests(fleet_id)
-        print("The response of ClusterValidationApi->list_cluster_validation_tests:\n")
+        print("The response of ClusterValidationAPI->list_cluster_validation_tests:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClusterValidationApi->list_cluster_validation_tests: %s\n" % e)
+        print("Exception when calling ClusterValidationAPI->list_cluster_validation_tests: %s\n" % e)
 ```
 
 
@@ -245,16 +245,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClusterValidationApi(api_client)
+    api_instance = vpcloud_client.ClusterValidationAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
 
     try:
         # List recent cluster validation runs
         api_response = api_instance.list_cluster_validations(fleet_id)
-        print("The response of ClusterValidationApi->list_cluster_validations:\n")
+        print("The response of ClusterValidationAPI->list_cluster_validations:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClusterValidationApi->list_cluster_validations: %s\n" % e)
+        print("Exception when calling ClusterValidationAPI->list_cluster_validations: %s\n" % e)
 ```
 
 
@@ -316,7 +316,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClusterValidationApi(api_client)
+    api_instance = vpcloud_client.ClusterValidationAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
     customer_trigger_cluster_validation_request = vpcloud_client.CustomerTriggerClusterValidationRequest() # CustomerTriggerClusterValidationRequest | Optional run parameters. Omit the body to validate all fleet nodes with the default set of tests. (optional)
@@ -324,10 +324,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Start a cluster validation run
         api_response = api_instance.trigger_cluster_validation(fleet_id, idempotency_key=idempotency_key, customer_trigger_cluster_validation_request=customer_trigger_cluster_validation_request)
-        print("The response of ClusterValidationApi->trigger_cluster_validation:\n")
+        print("The response of ClusterValidationAPI->trigger_cluster_validation:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClusterValidationApi->trigger_cluster_validation: %s\n" % e)
+        print("Exception when calling ClusterValidationAPI->trigger_cluster_validation: %s\n" % e)
 ```
 
 

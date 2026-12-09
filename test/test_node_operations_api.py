@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.node_operations_api import NodeOperationsApi
+from vpcloud_client.api.node_operations_api import NodeOperationsAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestNodeOperationsApi:
-    """NodeOperationsApi unit tests"""
+class TestNodeOperationsAPI:
+    """NodeOperationsAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return NodeOperationsApi(api_client=ApiClient(config))
+        return NodeOperationsAPI(api_client=ApiClient(config))
 
     def test_create_node_power_operation_success(self, api_instance):
         """Test successful create_node_power_operation request.

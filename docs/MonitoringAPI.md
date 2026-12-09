@@ -1,10 +1,10 @@
-# vpcloud_client.MonitoringApi
+# vpcloud_client.MonitoringAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**get_fleet_grafana_dashboards**](MonitoringApi.md#get_fleet_grafana_dashboards) | **GET** /v1/fleets/{fleetId}/services/grafana | Get Grafana dashboards for a specific fleet
+[**get_fleet_grafana_dashboards**](MonitoringAPI.md#get_fleet_grafana_dashboards) | **GET** /v1/fleets/{fleetId}/services/grafana | Get Grafana dashboards for a specific fleet
 
 
 # **get_fleet_grafana_dashboards**
@@ -40,16 +40,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MonitoringApi(api_client)
+    api_instance = vpcloud_client.MonitoringAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
 
     try:
         # Get Grafana dashboards for a specific fleet
         api_response = api_instance.get_fleet_grafana_dashboards(fleet_id)
-        print("The response of MonitoringApi->get_fleet_grafana_dashboards:\n")
+        print("The response of MonitoringAPI->get_fleet_grafana_dashboards:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MonitoringApi->get_fleet_grafana_dashboards: %s\n" % e)
+        print("Exception when calling MonitoringAPI->get_fleet_grafana_dashboards: %s\n" % e)
 ```
 
 

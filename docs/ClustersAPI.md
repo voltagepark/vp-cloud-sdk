@@ -1,10 +1,10 @@
-# vpcloud_client.ClustersApi
+# vpcloud_client.ClustersAPI
 
-Per-cluster URIs and `ClustersApi` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsApi` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersApi.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
+Per-cluster URIs and `ClustersAPI` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**resolve_clusters**](ClustersApi.md#resolve_clusters) | **GET** /v1/clusters | List your clusters
+[**resolve_clusters**](ClustersAPI.md#resolve_clusters) | **GET** /v1/clusters | List your clusters
 
 
 # **resolve_clusters**
@@ -30,15 +30,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.ClustersApi(api_client)
+    api_instance = vpcloud_client.ClustersAPI(api_client)
 
     try:
         # List your clusters
         api_response = api_instance.resolve_clusters()
-        print("The response of ClustersApi->resolve_clusters:\n")
+        print("The response of ClustersAPI->resolve_clusters:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling ClustersApi->resolve_clusters: %s\n" % e)
+        print("Exception when calling ClustersAPI->resolve_clusters: %s\n" % e)
 ```
 
 

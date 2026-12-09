@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.kubernetes_api import KubernetesApi
+from vpcloud_client.api.kubernetes_api import KubernetesAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestKubernetesApi:
-    """KubernetesApi unit tests"""
+class TestKubernetesAPI:
+    """KubernetesAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return KubernetesApi(api_client=ApiClient(config))
+        return KubernetesAPI(api_client=ApiClient(config))
 
     def test_cordon_customer_mks2_worker_node_success(self, api_instance):
         """Test successful cordon_customer_mks2_worker_node request.

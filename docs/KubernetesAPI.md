@@ -1,15 +1,15 @@
-# vpcloud_client.KubernetesApi
+# vpcloud_client.KubernetesAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**cordon_customer_mks2_worker_node**](KubernetesApi.md#cordon_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/cordon | Cordon a managed Kubernetes worker node
-[**drain_customer_mks2_worker_node**](KubernetesApi.md#drain_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/drain | Drain a managed Kubernetes worker node
-[**get_customer_mks2_cluster_health**](KubernetesApi.md#get_customer_mks2_cluster_health) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/health | Get managed Kubernetes cluster health
-[**get_customer_mks2_kubeconfig**](KubernetesApi.md#get_customer_mks2_kubeconfig) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/kubeconfig | Download customer managed Kubernetes kubeconfig
-[**get_customer_mks2_worker_node**](KubernetesApi.md#get_customer_mks2_worker_node) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId} | Get managed Kubernetes worker node detail
-[**uncordon_customer_mks2_worker_node**](KubernetesApi.md#uncordon_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/uncordon | Uncordon a managed Kubernetes worker node
+[**cordon_customer_mks2_worker_node**](KubernetesAPI.md#cordon_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/cordon | Cordon a managed Kubernetes worker node
+[**drain_customer_mks2_worker_node**](KubernetesAPI.md#drain_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/drain | Drain a managed Kubernetes worker node
+[**get_customer_mks2_cluster_health**](KubernetesAPI.md#get_customer_mks2_cluster_health) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/health | Get managed Kubernetes cluster health
+[**get_customer_mks2_kubeconfig**](KubernetesAPI.md#get_customer_mks2_kubeconfig) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/kubeconfig | Download customer managed Kubernetes kubeconfig
+[**get_customer_mks2_worker_node**](KubernetesAPI.md#get_customer_mks2_worker_node) | **GET** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId} | Get managed Kubernetes worker node detail
+[**uncordon_customer_mks2_worker_node**](KubernetesAPI.md#uncordon_customer_mks2_worker_node) | **POST** /v1/fleets/{fleetId}/kubernetes-v2/nodes/{nodeId}/uncordon | Uncordon a managed Kubernetes worker node
 
 
 # **cordon_customer_mks2_worker_node**
@@ -35,7 +35,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     node_id = 'node_id_example' # str | Managed Kubernetes worker-node identifier (registry id)
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -43,10 +43,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Cordon a managed Kubernetes worker node
         api_response = api_instance.cordon_customer_mks2_worker_node(fleet_id, node_id, idempotency_key=idempotency_key)
-        print("The response of KubernetesApi->cordon_customer_mks2_worker_node:\n")
+        print("The response of KubernetesAPI->cordon_customer_mks2_worker_node:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->cordon_customer_mks2_worker_node: %s\n" % e)
+        print("Exception when calling KubernetesAPI->cordon_customer_mks2_worker_node: %s\n" % e)
 ```
 
 
@@ -110,7 +110,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     node_id = 'node_id_example' # str | Managed Kubernetes worker-node identifier (registry id)
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -119,10 +119,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Drain a managed Kubernetes worker node
         api_response = api_instance.drain_customer_mks2_worker_node(fleet_id, node_id, idempotency_key=idempotency_key, mks2_drain_node_request=mks2_drain_node_request)
-        print("The response of KubernetesApi->drain_customer_mks2_worker_node:\n")
+        print("The response of KubernetesAPI->drain_customer_mks2_worker_node:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->drain_customer_mks2_worker_node: %s\n" % e)
+        print("Exception when calling KubernetesAPI->drain_customer_mks2_worker_node: %s\n" % e)
 ```
 
 
@@ -187,16 +187,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
 
     try:
         # Get managed Kubernetes cluster health
         api_response = api_instance.get_customer_mks2_cluster_health(fleet_id)
-        print("The response of KubernetesApi->get_customer_mks2_cluster_health:\n")
+        print("The response of KubernetesAPI->get_customer_mks2_cluster_health:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->get_customer_mks2_cluster_health: %s\n" % e)
+        print("Exception when calling KubernetesAPI->get_customer_mks2_cluster_health: %s\n" % e)
 ```
 
 
@@ -257,16 +257,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
 
     try:
         # Download customer managed Kubernetes kubeconfig
         api_response = api_instance.get_customer_mks2_kubeconfig(fleet_id)
-        print("The response of KubernetesApi->get_customer_mks2_kubeconfig:\n")
+        print("The response of KubernetesAPI->get_customer_mks2_kubeconfig:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->get_customer_mks2_kubeconfig: %s\n" % e)
+        print("Exception when calling KubernetesAPI->get_customer_mks2_kubeconfig: %s\n" % e)
 ```
 
 
@@ -326,17 +326,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     node_id = 'node_id_example' # str | Managed Kubernetes worker-node identifier (registry id)
 
     try:
         # Get managed Kubernetes worker node detail
         api_response = api_instance.get_customer_mks2_worker_node(fleet_id, node_id)
-        print("The response of KubernetesApi->get_customer_mks2_worker_node:\n")
+        print("The response of KubernetesAPI->get_customer_mks2_worker_node:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->get_customer_mks2_worker_node: %s\n" % e)
+        print("Exception when calling KubernetesAPI->get_customer_mks2_worker_node: %s\n" % e)
 ```
 
 
@@ -398,7 +398,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesApi(api_client)
+    api_instance = vpcloud_client.KubernetesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     node_id = 'node_id_example' # str | Managed Kubernetes worker-node identifier (registry id)
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -406,10 +406,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Uncordon a managed Kubernetes worker node
         api_response = api_instance.uncordon_customer_mks2_worker_node(fleet_id, node_id, idempotency_key=idempotency_key)
-        print("The response of KubernetesApi->uncordon_customer_mks2_worker_node:\n")
+        print("The response of KubernetesAPI->uncordon_customer_mks2_worker_node:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesApi->uncordon_customer_mks2_worker_node: %s\n" % e)
+        print("Exception when calling KubernetesAPI->uncordon_customer_mks2_worker_node: %s\n" % e)
 ```
 
 

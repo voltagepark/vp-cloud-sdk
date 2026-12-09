@@ -14,25 +14,25 @@
 """  # noqa: E501
 
 
-__version__ = "3.3.0"
+__version__ = "4.0.0"
 
 # Define package exports
 __all__ = [
-    "AuditApi",
-    "ClusterValidationApi",
-    "ClustersApi",
-    "FleetOperationsApi",
-    "FleetsApi",
-    "KubernetesApi",
-    "KubernetesAuditApi",
-    "LogsApi",
-    "MachineImagesApi",
-    "MetricsApi",
-    "MonitoringApi",
-    "NodeOperationsApi",
-    "NodesApi",
-    "SSHKeysApi",
-    "StorageApi",
+    "AuditAPI",
+    "ClusterValidationAPI",
+    "ClustersAPI",
+    "FleetOperationsAPI",
+    "FleetsAPI",
+    "KubernetesAPI",
+    "KubernetesAuditAPI",
+    "LogsAPI",
+    "MachineImagesAPI",
+    "MetricsAPI",
+    "MonitoringAPI",
+    "NodeOperationsAPI",
+    "NodesAPI",
+    "SSHKeysAPI",
+    "StorageAPI",
     "ApiResponse",
     "ApiClient",
     "Configuration",
@@ -154,21 +154,21 @@ __all__ = [
 ]
 
 # import apis into sdk package
-from vpcloud_client.api.audit_api import AuditApi as AuditApi
-from vpcloud_client.api.cluster_validation_api import ClusterValidationApi as ClusterValidationApi
-from vpcloud_client.api.clusters_api import ClustersApi as ClustersApi
-from vpcloud_client.api.fleet_operations_api import FleetOperationsApi as FleetOperationsApi
-from vpcloud_client.api.fleets_api import FleetsApi as FleetsApi
-from vpcloud_client.api.kubernetes_api import KubernetesApi as KubernetesApi
-from vpcloud_client.api.kubernetes_audit_api import KubernetesAuditApi as KubernetesAuditApi
-from vpcloud_client.api.logs_api import LogsApi as LogsApi
-from vpcloud_client.api.machine_images_api import MachineImagesApi as MachineImagesApi
-from vpcloud_client.api.metrics_api import MetricsApi as MetricsApi
-from vpcloud_client.api.monitoring_api import MonitoringApi as MonitoringApi
-from vpcloud_client.api.node_operations_api import NodeOperationsApi as NodeOperationsApi
-from vpcloud_client.api.nodes_api import NodesApi as NodesApi
-from vpcloud_client.api.ssh_keys_api import SSHKeysApi as SSHKeysApi
-from vpcloud_client.api.storage_api import StorageApi as StorageApi
+from vpcloud_client.api.audit_api import AuditAPI as AuditAPI
+from vpcloud_client.api.cluster_validation_api import ClusterValidationAPI as ClusterValidationAPI
+from vpcloud_client.api.clusters_api import ClustersAPI as ClustersAPI
+from vpcloud_client.api.fleet_operations_api import FleetOperationsAPI as FleetOperationsAPI
+from vpcloud_client.api.fleets_api import FleetsAPI as FleetsAPI
+from vpcloud_client.api.kubernetes_api import KubernetesAPI as KubernetesAPI
+from vpcloud_client.api.kubernetes_audit_api import KubernetesAuditAPI as KubernetesAuditAPI
+from vpcloud_client.api.logs_api import LogsAPI as LogsAPI
+from vpcloud_client.api.machine_images_api import MachineImagesAPI as MachineImagesAPI
+from vpcloud_client.api.metrics_api import MetricsAPI as MetricsAPI
+from vpcloud_client.api.monitoring_api import MonitoringAPI as MonitoringAPI
+from vpcloud_client.api.node_operations_api import NodeOperationsAPI as NodeOperationsAPI
+from vpcloud_client.api.nodes_api import NodesAPI as NodesAPI
+from vpcloud_client.api.ssh_keys_api import SSHKeysAPI as SSHKeysAPI
+from vpcloud_client.api.storage_api import StorageAPI as StorageAPI
 
 # import ApiClient
 from vpcloud_client.api_response import ApiResponse as ApiResponse
@@ -292,3 +292,38 @@ from vpcloud_client.models.storage_view import StorageView as StorageView
 from vpcloud_client.models.storage_view_list_response import StorageViewListResponse as StorageViewListResponse
 from vpcloud_client.models.update_storage_view_request import UpdateStorageViewRequest as UpdateStorageViewRequest
 
+
+import typing as _typing
+
+if not _typing.TYPE_CHECKING:
+    import warnings as _warnings
+
+    _API_CLASSES = frozenset({
+        "AuditAPI",
+        "ClusterValidationAPI",
+        "ClustersAPI",
+        "FleetOperationsAPI",
+        "FleetsAPI",
+        "KubernetesAPI",
+        "KubernetesAuditAPI",
+        "LogsAPI",
+        "MachineImagesAPI",
+        "MetricsAPI",
+        "MonitoringAPI",
+        "NodeOperationsAPI",
+        "NodesAPI",
+        "SSHKeysAPI",
+        "StorageAPI",
+    })
+
+    def __getattr__(name):
+        # Keep old *Api names working with a warning during migration.
+        new = name[:-3] + "API" if name.endswith("Api") else None
+        if new in _API_CLASSES:
+            _warnings.warn(
+                f"{__name__}.{name} is deprecated; use {new}.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            return globals()[new]
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

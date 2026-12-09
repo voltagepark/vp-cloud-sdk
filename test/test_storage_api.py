@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.storage_api import StorageApi
+from vpcloud_client.api.storage_api import StorageAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestStorageApi:
-    """StorageApi unit tests"""
+class TestStorageAPI:
+    """StorageAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return StorageApi(api_client=ApiClient(config))
+        return StorageAPI(api_client=ApiClient(config))
 
     def test_add_storage_view_success(self, api_instance):
         """Test successful add_storage_view request.

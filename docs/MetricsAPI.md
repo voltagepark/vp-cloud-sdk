@@ -1,13 +1,13 @@
-# vpcloud_client.MetricsApi
+# vpcloud_client.MetricsAPI
 
-Per-cluster URIs and `ClustersApi` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsApi` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersApi.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
+Per-cluster URIs and `ClustersAPI` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**query_metrics**](MetricsApi.md#query_metrics) | **POST** /v1/clusters/{cluster_id}/query | Run an instant PromQL query
-[**query_metrics_range**](MetricsApi.md#query_metrics_range) | **POST** /v1/clusters/{cluster_id}/query_range | Run a range PromQL query
-[**query_org_metrics**](MetricsApi.md#query_org_metrics) | **POST** /v1/query | Run an instant PromQL query across your organization
-[**query_org_metrics_range**](MetricsApi.md#query_org_metrics_range) | **POST** /v1/query_range | Run a range PromQL query across your organization
+[**query_metrics**](MetricsAPI.md#query_metrics) | **POST** /v1/clusters/{cluster_id}/query | Run an instant PromQL query
+[**query_metrics_range**](MetricsAPI.md#query_metrics_range) | **POST** /v1/clusters/{cluster_id}/query_range | Run a range PromQL query
+[**query_org_metrics**](MetricsAPI.md#query_org_metrics) | **POST** /v1/query | Run an instant PromQL query across your organization
+[**query_org_metrics_range**](MetricsAPI.md#query_org_metrics_range) | **POST** /v1/query_range | Run a range PromQL query across your organization
 
 
 # **query_metrics**
@@ -34,17 +34,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MetricsApi(api_client)
+    api_instance = vpcloud_client.MetricsAPI(api_client)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_request = vpcloud_client.QueryRequest(query='count(up)') # QueryRequest | 
 
     try:
         # Run an instant PromQL query
         api_response = api_instance.query_metrics(cluster_id, query_request)
-        print("The response of MetricsApi->query_metrics:\n")
+        print("The response of MetricsAPI->query_metrics:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MetricsApi->query_metrics: %s\n" % e)
+        print("Exception when calling MetricsAPI->query_metrics: %s\n" % e)
 ```
 
 
@@ -103,7 +103,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MetricsApi(api_client)
+    api_instance = vpcloud_client.MetricsAPI(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_range_request = vpcloud_client.QueryRangeRequest(query='count(up)', start=now - datetime.timedelta(hours=1), end=now, step='60s') # QueryRangeRequest | 
@@ -111,10 +111,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Run a range PromQL query
         api_response = api_instance.query_metrics_range(cluster_id, query_range_request)
-        print("The response of MetricsApi->query_metrics_range:\n")
+        print("The response of MetricsAPI->query_metrics_range:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MetricsApi->query_metrics_range: %s\n" % e)
+        print("Exception when calling MetricsAPI->query_metrics_range: %s\n" % e)
 ```
 
 
@@ -172,16 +172,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MetricsApi(api_client)
+    api_instance = vpcloud_client.MetricsAPI(api_client)
     query_request = vpcloud_client.QueryRequest(query='count(up)') # QueryRequest | 
 
     try:
         # Run an instant PromQL query across your organization
         api_response = api_instance.query_org_metrics(query_request)
-        print("The response of MetricsApi->query_org_metrics:\n")
+        print("The response of MetricsAPI->query_org_metrics:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MetricsApi->query_org_metrics: %s\n" % e)
+        print("Exception when calling MetricsAPI->query_org_metrics: %s\n" % e)
 ```
 
 
@@ -239,17 +239,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MetricsApi(api_client)
+    api_instance = vpcloud_client.MetricsAPI(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
     query_range_request = vpcloud_client.QueryRangeRequest(query='count(up)', start=now - datetime.timedelta(hours=1), end=now, step='60s') # QueryRangeRequest | 
 
     try:
         # Run a range PromQL query across your organization
         api_response = api_instance.query_org_metrics_range(query_range_request)
-        print("The response of MetricsApi->query_org_metrics_range:\n")
+        print("The response of MetricsAPI->query_org_metrics_range:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MetricsApi->query_org_metrics_range: %s\n" % e)
+        print("Exception when calling MetricsAPI->query_org_metrics_range: %s\n" % e)
 ```
 
 

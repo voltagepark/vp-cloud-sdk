@@ -1,10 +1,10 @@
-# vpcloud_client.LogsApi
+# vpcloud_client.LogsAPI
 
-Per-cluster URIs and `ClustersApi` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsApi` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersApi.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
+Per-cluster URIs and `ClustersAPI` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**query_logs**](LogsApi.md#query_logs) | **POST** /v1/clusters/{cluster_id}/logs/query | Query logs
+[**query_logs**](LogsAPI.md#query_logs) | **POST** /v1/clusters/{cluster_id}/logs/query | Query logs
 
 
 # **query_logs**
@@ -32,7 +32,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.LogsApi(api_client)
+    api_instance = vpcloud_client.LogsAPI(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     logs_query_request = vpcloud_client.LogsQueryRequest(query='error', start=now - datetime.timedelta(hours=1), end=now, limit=100) # LogsQueryRequest | 
@@ -40,10 +40,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Query logs
         api_response = api_instance.query_logs(cluster_id, logs_query_request)
-        print("The response of LogsApi->query_logs:\n")
+        print("The response of LogsAPI->query_logs:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling LogsApi->query_logs: %s\n" % e)
+        print("Exception when calling LogsAPI->query_logs: %s\n" % e)
 ```
 
 

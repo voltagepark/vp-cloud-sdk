@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.logs_api import LogsApi
+from vpcloud_client.api.logs_api import LogsAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestLogsApi:
-    """LogsApi unit tests"""
+class TestLogsAPI:
+    """LogsAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return LogsApi(api_client=ApiClient(config))
+        return LogsAPI(api_client=ApiClient(config))
 
     def test_query_logs_success(self, api_instance):
         """Test successful query_logs request.

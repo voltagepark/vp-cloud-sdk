@@ -72,16 +72,16 @@ def wire(monkeypatch, tmp_path):
 
 def query(config, cluster="c-1"):
     with vpcloud_client.ApiClient(config) as api:
-        return vpcloud_client.MetricsApi(api).query_metrics(cluster, QueryRequest(query="up"))
+        return vpcloud_client.MetricsAPI(api).query_metrics(cluster, QueryRequest(query="up"))
 
 
 def test_observatory_calls_get_their_own_audience_and_host(wire):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret", region="sea1")
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.FleetsApi(api).list_fleets()
-        vpcloud_client.MetricsApi(api).query_metrics("c-1", QueryRequest(query="up"))
-        vpcloud_client.MetricsApi(api).query_org_metrics(QueryRequest(query="up"))
-        vpcloud_client.ClustersApi(api).resolve_clusters()
+        vpcloud_client.FleetsAPI(api).list_fleets()
+        vpcloud_client.MetricsAPI(api).query_metrics("c-1", QueryRequest(query="up"))
+        vpcloud_client.MetricsAPI(api).query_org_metrics(QueryRequest(query="up"))
+        vpcloud_client.ClustersAPI(api).resolve_clusters()
 
     harbor = [r for r in wire["requests"] if "/v1/fleets" in r["url"]]
     observatory = [r for r in wire["requests"] if "/v1/fleets" not in r["url"]]
@@ -100,15 +100,15 @@ def test_one_token_per_audience(wire):
     query(config)
     query(config)
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.FleetsApi(api).list_fleets()
-        vpcloud_client.FleetsApi(api).list_fleets()
+        vpcloud_client.FleetsAPI(api).list_fleets()
+        vpcloud_client.FleetsAPI(api).list_fleets()
     assert sorted(wire["mints"]) == sorted([(PROD, OBS), (PROD, HARBOR_SEA1)])
 
 
 def test_query_text_is_sent_as_given(wire):
     text = ' \n up{job="workers"}\t'
     with vpcloud_client.ApiClient(obs_config()) as api:
-        vpcloud_client.MetricsApi(api).query_metrics(" c-1", QueryRequest(query=text))
+        vpcloud_client.MetricsAPI(api).query_metrics(" c-1", QueryRequest(query=text))
     body = wire["requests"][0]["body"]
     assert "/clusters/%20c-1/query" in wire["requests"][0]["url"]
     assert (json.loads(body) if isinstance(body, str) else body) == {"query": text}
@@ -123,14 +123,14 @@ _INVALID_PATH_IDS = (_MISSING, None, "", " \t\n", ".", "..", "/", "c1/logs", "a/
 
 
 @pytest.mark.parametrize("api_cls,method,kwargs", [
-    (vpcloud_client.MetricsApi, "query_metrics", {"query_request": {"query": "up"}}),
-    (vpcloud_client.MetricsApi, "query_metrics_range", {"query_range_request": _RANGE}),
-    (vpcloud_client.LogsApi, "query_logs", {"logs_query_request": {"query": "error"}}),
-    (vpcloud_client.KubernetesAuditApi, "get_audit_coverage", {}),
-    (vpcloud_client.KubernetesAuditApi, "create_audit_query", {"create_audit_query_request": _WINDOW}),
-    (vpcloud_client.KubernetesAuditApi, "get_audit_query", {"query_id": "q"}),
-    (vpcloud_client.KubernetesAuditApi, "get_audit_query_results", {"query_id": "q"}),
-    (vpcloud_client.KubernetesAuditApi, "cancel_audit_query", {"query_id": "q"}),
+    (vpcloud_client.MetricsAPI, "query_metrics", {"query_request": {"query": "up"}}),
+    (vpcloud_client.MetricsAPI, "query_metrics_range", {"query_range_request": _RANGE}),
+    (vpcloud_client.LogsAPI, "query_logs", {"logs_query_request": {"query": "error"}}),
+    (vpcloud_client.KubernetesAuditAPI, "get_audit_coverage", {}),
+    (vpcloud_client.KubernetesAuditAPI, "create_audit_query", {"create_audit_query_request": _WINDOW}),
+    (vpcloud_client.KubernetesAuditAPI, "get_audit_query", {"query_id": "q"}),
+    (vpcloud_client.KubernetesAuditAPI, "get_audit_query_results", {"query_id": "q"}),
+    (vpcloud_client.KubernetesAuditAPI, "cancel_audit_query", {"query_id": "q"}),
 ])
 @pytest.mark.parametrize("suffix", ["", "_with_http_info", "_without_preload_content"])
 def test_invalid_observatory_ids_never_reach_auth_or_transport(wire, api_cls, method, kwargs, suffix):
@@ -152,7 +152,7 @@ def test_invalid_observatory_ids_never_reach_auth_or_transport(wire, api_cls, me
 @pytest.mark.parametrize("cluster", _INVALID_PATH_IDS[1:])
 def test_positional_invalid_cluster_names_the_argument(wire, cluster):
     with vpcloud_client.ApiClient(obs_config()) as api, pytest.raises(ValueError, match="cluster_id"):
-        vpcloud_client.MetricsApi(api).query_metrics(cluster, QueryRequest(query="up"))
+        vpcloud_client.MetricsAPI(api).query_metrics(cluster, QueryRequest(query="up"))
     assert not wire["mints"] and not wire["requests"]
 
 
@@ -177,12 +177,12 @@ def test_observatory_request_requires_fields(model, valid):
 
 
 @pytest.mark.parametrize("api_cls,method,args,field", [
-    (vpcloud_client.MetricsApi, "query_metrics", ["c"], "query"),
-    (vpcloud_client.MetricsApi, "query_metrics_range", ["c"], "query"),
-    (vpcloud_client.MetricsApi, "query_org_metrics", [], "query"),
-    (vpcloud_client.MetricsApi, "query_org_metrics_range", [], "query"),
-    (vpcloud_client.LogsApi, "query_logs", ["c"], "query"),
-    (vpcloud_client.KubernetesAuditApi, "create_audit_query", ["c"], "start"),
+    (vpcloud_client.MetricsAPI, "query_metrics", ["c"], "query"),
+    (vpcloud_client.MetricsAPI, "query_metrics_range", ["c"], "query"),
+    (vpcloud_client.MetricsAPI, "query_org_metrics", [], "query"),
+    (vpcloud_client.MetricsAPI, "query_org_metrics_range", [], "query"),
+    (vpcloud_client.LogsAPI, "query_logs", ["c"], "query"),
+    (vpcloud_client.KubernetesAuditAPI, "create_audit_query", ["c"], "start"),
 ])
 def test_missing_and_empty_observatory_bodies_never_reach_transport(wire, api_cls, method, args, field):
     with vpcloud_client.ApiClient(obs_config()) as client:
@@ -201,19 +201,19 @@ def test_range_query_step_is_sent_in_seconds(wire, step):
     end = datetime.datetime(2026, 11, 23, tzinfo=datetime.timezone.utc)
     request = QueryRangeRequest(query="up", start=end - datetime.timedelta(hours=1), end=end, step=step)
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.MetricsApi(api).query_metrics_range("c-1", request)
-        vpcloud_client.MetricsApi(api).query_org_metrics_range(request)
+        vpcloud_client.MetricsAPI(api).query_metrics_range("c-1", request)
+        vpcloud_client.MetricsAPI(api).query_org_metrics_range(request)
     bodies = [r["body"] for r in wire["requests"]]
     assert [r["url"] for r in wire["requests"]] == [OBS + "/v1/clusters/c-1/query_range", OBS + "/v1/query_range"]
     assert [(json.loads(b) if isinstance(b, str) else b)["step"] for b in bodies] == ["300s", "300s"]
 
 
 @pytest.mark.parametrize("api_type,method,model,valid,field", [
-    (vpcloud_client.MetricsApi, "query_metrics", QueryRequest, {"query": "up"}, "time"),
-    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, _RANGE, "start"),
-    (vpcloud_client.MetricsApi, "query_metrics_range", QueryRangeRequest, _RANGE, "end"),
-    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, {"query": "up"}, "start"),
-    (vpcloud_client.LogsApi, "query_logs", LogsQueryRequest, {"query": "up"}, "end"),
+    (vpcloud_client.MetricsAPI, "query_metrics", QueryRequest, {"query": "up"}, "time"),
+    (vpcloud_client.MetricsAPI, "query_metrics_range", QueryRangeRequest, _RANGE, "start"),
+    (vpcloud_client.MetricsAPI, "query_metrics_range", QueryRangeRequest, _RANGE, "end"),
+    (vpcloud_client.LogsAPI, "query_logs", LogsQueryRequest, {"query": "up"}, "start"),
+    (vpcloud_client.LogsAPI, "query_logs", LogsQueryRequest, {"query": "up"}, "end"),
 ])
 def test_query_timestamps(wire, api_type, method, model, valid, field):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
@@ -234,7 +234,7 @@ def test_query_timestamps(wire, api_type, method, model, valid, field):
 def test_audit_timestamp_strings(wire, field):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
     with vpcloud_client.ApiClient(config) as api:
-        audit = vpcloud_client.KubernetesAuditApi(api)
+        audit = vpcloud_client.KubernetesAuditAPI(api)
         request = vpcloud_client.CreateAuditQueryRequest(**dict(_WINDOW, **{field: "2026-01-01T10:00:00"}))
         with pytest.raises(ValueError, match=f"^{field} must be timezone-aware"):
             audit.create_audit_query("c-1", request)
@@ -292,7 +292,7 @@ def test_responses_parse(wire):
 
     assert decode_result(query(config)).result == result
     with vpcloud_client.ApiClient(config) as api:
-        audit = vpcloud_client.KubernetesAuditApi(api).get_audit_query("c-1", "q-1")
+        audit = vpcloud_client.KubernetesAuditAPI(api).get_audit_query("c-1", "q-1")
     assert audit.statistics.bytes_scanned == "123456789012" and audit.statistics.event_count == 3
 
 
@@ -303,7 +303,7 @@ def test_any_observatory_host_gets_the_observatory_token(wire):
         client_id="cid", client_secret="secret", region="sea1", observatory_host="http://localhost:8080")
     query(config)
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.FleetsApi(api).list_fleets()
+        vpcloud_client.FleetsAPI(api).list_fleets()
     observatory = [r for r in wire["requests"] if r["url"].startswith("http://localhost:8080/")]
     harbor = [r for r in wire["requests"] if "/v1/fleets" in r["url"]]
     assert [r["auth"] for r in observatory] == [f"Bearer tok[{PROD}|{OBS}]"]
@@ -317,7 +317,7 @@ def test_ignore_operation_servers_redirects_only_harbor(wire):
     config.ignore_operation_servers = True
     query(config)
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.FleetsApi(api).list_fleets()
+        vpcloud_client.FleetsAPI(api).list_fleets()
     assert wire["requests"][0]["url"] == SEA1_OBS + "/v1/clusters/c-1/query"
     assert wire["requests"][1]["url"] == "https://harbor.example/v1/fleets"
 
@@ -345,19 +345,19 @@ def test_absent_booleans_read_as_false(wire):
     wire["responses"]["/v1/clusters"] = {"clusters": [{"clusterId": "c-1"}]}
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
     with vpcloud_client.ApiClient(config) as api:
-        audit = vpcloud_client.KubernetesAuditApi(api)
+        audit = vpcloud_client.KubernetesAuditAPI(api)
         assert audit.get_audit_query("c-1", "q-1").statistics.truncated is False
         assert audit.get_audit_query_results("c-1", "q-1").truncated is False
-        cluster = vpcloud_client.ClustersApi(api).resolve_clusters().clusters[0]
+        cluster = vpcloud_client.ClustersAPI(api).resolve_clusters().clusters[0]
     assert (cluster.metrics_ready, cluster.logs_ready) == (False, False)
     wire["responses"]["/v1/clusters/c-1/audit/queries/q-1"] = {"queryId": "q-1", "statistics": {"truncated": True}}
     with vpcloud_client.ApiClient(config) as api:
-        assert vpcloud_client.KubernetesAuditApi(api).get_audit_query("c-1", "q-1").statistics.truncated is True
+        assert vpcloud_client.KubernetesAuditAPI(api).get_audit_query("c-1", "q-1").statistics.truncated is True
 
 
 def list_fleets(config):
     with vpcloud_client.ApiClient(config) as api:
-        return vpcloud_client.FleetsApi(api).list_fleets()
+        return vpcloud_client.FleetsAPI(api).list_fleets()
 
 
 @pytest.mark.parametrize("region,host,audience", [
@@ -403,17 +403,17 @@ def test_missing_region_fails_before_any_request(wire):
         list_fleets(config)
     with pytest.raises(ValueError, match="No region set.*VPCLOUD_REGION.*sea1, iad1, dfw2, ord1"):
         with vpcloud_client.ApiClient(config) as api:
-            vpcloud_client.AuditApi(api).get_audit_logs()
+            vpcloud_client.AuditAPI(api).get_audit_logs()
     assert wire["requests"] == [] and wire["mints"] == []
 
 
 def test_observatory_needs_no_region(wire):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret")
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.MetricsApi(api).query_metrics("c-1", QueryRequest(query="up"))
-        vpcloud_client.LogsApi(api).query_logs("c-1", LogsQueryRequest(query="error"))
-        vpcloud_client.KubernetesAuditApi(api).get_audit_coverage("c-1")
-        vpcloud_client.ClustersApi(api).resolve_clusters()
+        vpcloud_client.MetricsAPI(api).query_metrics("c-1", QueryRequest(query="up"))
+        vpcloud_client.LogsAPI(api).query_logs("c-1", LogsQueryRequest(query="error"))
+        vpcloud_client.KubernetesAuditAPI(api).get_audit_coverage("c-1")
+        vpcloud_client.ClustersAPI(api).resolve_clusters()
     assert config.region is None
     assert [r["url"] for r in wire["requests"]] == [
         OBS + "/v1/clusters/c-1/query",
@@ -583,12 +583,12 @@ def observatory_urls(wire, config):
     end = datetime.datetime(2026, 11, 23, tzinfo=datetime.timezone.utc)
     sent = len(wire["requests"])
     with vpcloud_client.ApiClient(config) as api:
-        vpcloud_client.MetricsApi(api).query_metrics("c-1", QueryRequest(query="up"))
-        vpcloud_client.LogsApi(api).query_logs("c-1", LogsQueryRequest(query="error"))
-        vpcloud_client.KubernetesAuditApi(api).get_audit_coverage("c-1")
-        vpcloud_client.ClustersApi(api).resolve_clusters()
-        vpcloud_client.MetricsApi(api).query_org_metrics(QueryRequest(query="up"))
-        vpcloud_client.MetricsApi(api).query_org_metrics_range(QueryRangeRequest(
+        vpcloud_client.MetricsAPI(api).query_metrics("c-1", QueryRequest(query="up"))
+        vpcloud_client.LogsAPI(api).query_logs("c-1", LogsQueryRequest(query="error"))
+        vpcloud_client.KubernetesAuditAPI(api).get_audit_coverage("c-1")
+        vpcloud_client.ClustersAPI(api).resolve_clusters()
+        vpcloud_client.MetricsAPI(api).query_org_metrics(QueryRequest(query="up"))
+        vpcloud_client.MetricsAPI(api).query_org_metrics_range(QueryRangeRequest(
             query="up", start=end - datetime.timedelta(hours=1), end=end, step="60s"))
     return [r["url"] for r in wire["requests"][sent:]]
 

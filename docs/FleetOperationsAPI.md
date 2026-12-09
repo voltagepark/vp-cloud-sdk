@@ -1,10 +1,10 @@
-# vpcloud_client.FleetOperationsApi
+# vpcloud_client.FleetOperationsAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**modify_fleet_storage**](FleetOperationsApi.md#modify_fleet_storage) | **POST** /v1/fleets/{fleetId}/storage/modify | Resize fleet storage
+[**modify_fleet_storage**](FleetOperationsAPI.md#modify_fleet_storage) | **POST** /v1/fleets/{fleetId}/storage/modify | Resize fleet storage
 
 
 # **modify_fleet_storage**
@@ -41,7 +41,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.FleetOperationsApi(api_client)
+    api_instance = vpcloud_client.FleetOperationsAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     modify_storage_request = vpcloud_client.ModifyStorageRequest() # ModifyStorageRequest | 
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -49,10 +49,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Resize fleet storage
         api_response = api_instance.modify_fleet_storage(fleet_id, modify_storage_request, idempotency_key=idempotency_key)
-        print("The response of FleetOperationsApi->modify_fleet_storage:\n")
+        print("The response of FleetOperationsAPI->modify_fleet_storage:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling FleetOperationsApi->modify_fleet_storage: %s\n" % e)
+        print("Exception when calling FleetOperationsAPI->modify_fleet_storage: %s\n" % e)
 ```
 
 

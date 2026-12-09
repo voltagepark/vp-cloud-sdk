@@ -1,14 +1,14 @@
-# vpcloud_client.SSHKeysApi
+# vpcloud_client.SSHKeysAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**add_fleet_ssh_key**](SSHKeysApi.md#add_fleet_ssh_key) | **POST** /v1/fleets/{fleetId}/sshkeys | Apply an SSH key to a running fleet
-[**create_ssh_key**](SSHKeysApi.md#create_ssh_key) | **POST** /v1/sshkeys | Add an SSH key
-[**delete_ssh_key**](SSHKeysApi.md#delete_ssh_key) | **DELETE** /v1/sshkeys/{sshKeyId} | Remove an SSH key
-[**list_ssh_keys**](SSHKeysApi.md#list_ssh_keys) | **GET** /v1/sshkeys | List your SSH keys
-[**remove_fleet_ssh_key**](SSHKeysApi.md#remove_fleet_ssh_key) | **DELETE** /v1/fleets/{fleetId}/sshkeys/{sshKeyId} | Revoke an SSH key from a running fleet
+[**add_fleet_ssh_key**](SSHKeysAPI.md#add_fleet_ssh_key) | **POST** /v1/fleets/{fleetId}/sshkeys | Apply an SSH key to a running fleet
+[**create_ssh_key**](SSHKeysAPI.md#create_ssh_key) | **POST** /v1/sshkeys | Add an SSH key
+[**delete_ssh_key**](SSHKeysAPI.md#delete_ssh_key) | **DELETE** /v1/sshkeys/{sshKeyId} | Remove an SSH key
+[**list_ssh_keys**](SSHKeysAPI.md#list_ssh_keys) | **GET** /v1/sshkeys | List your SSH keys
+[**remove_fleet_ssh_key**](SSHKeysAPI.md#remove_fleet_ssh_key) | **DELETE** /v1/fleets/{fleetId}/sshkeys/{sshKeyId} | Revoke an SSH key from a running fleet
 
 
 # **add_fleet_ssh_key**
@@ -39,7 +39,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.SSHKeysApi(api_client)
+    api_instance = vpcloud_client.SSHKeysAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     add_fleet_ssh_key_request = vpcloud_client.AddFleetSSHKeyRequest() # AddFleetSSHKeyRequest | 
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -47,10 +47,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Apply an SSH key to a running fleet
         api_response = api_instance.add_fleet_ssh_key(fleet_id, add_fleet_ssh_key_request, idempotency_key=idempotency_key)
-        print("The response of SSHKeysApi->add_fleet_ssh_key:\n")
+        print("The response of SSHKeysAPI->add_fleet_ssh_key:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling SSHKeysApi->add_fleet_ssh_key: %s\n" % e)
+        print("Exception when calling SSHKeysAPI->add_fleet_ssh_key: %s\n" % e)
 ```
 
 
@@ -125,17 +125,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.SSHKeysApi(api_client)
+    api_instance = vpcloud_client.SSHKeysAPI(api_client)
     create_ssh_key_request = {"username":"john_doe","publicKey":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl user@example.com","description":"Work laptop"} # CreateSSHKeyRequest | 
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
 
     try:
         # Add an SSH key
         api_response = api_instance.create_ssh_key(create_ssh_key_request, idempotency_key=idempotency_key)
-        print("The response of SSHKeysApi->create_ssh_key:\n")
+        print("The response of SSHKeysAPI->create_ssh_key:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling SSHKeysApi->create_ssh_key: %s\n" % e)
+        print("Exception when calling SSHKeysAPI->create_ssh_key: %s\n" % e)
 ```
 
 
@@ -210,7 +210,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.SSHKeysApi(api_client)
+    api_instance = vpcloud_client.SSHKeysAPI(api_client)
     ssh_key_id = '550e8400-e29b-41d4-a716-446655440000' # str | SSH key identifier (from list SSH keys response)
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
 
@@ -218,7 +218,7 @@ with vpcloud_client.ApiClient(configuration) as api_client:
         # Remove an SSH key
         api_instance.delete_ssh_key(ssh_key_id, idempotency_key=idempotency_key)
     except Exception as e:
-        print("Exception when calling SSHKeysApi->delete_ssh_key: %s\n" % e)
+        print("Exception when calling SSHKeysAPI->delete_ssh_key: %s\n" % e)
 ```
 
 
@@ -285,15 +285,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.SSHKeysApi(api_client)
+    api_instance = vpcloud_client.SSHKeysAPI(api_client)
 
     try:
         # List your SSH keys
         api_response = api_instance.list_ssh_keys()
-        print("The response of SSHKeysApi->list_ssh_keys:\n")
+        print("The response of SSHKeysAPI->list_ssh_keys:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling SSHKeysApi->list_ssh_keys: %s\n" % e)
+        print("Exception when calling SSHKeysAPI->list_ssh_keys: %s\n" % e)
 ```
 
 
@@ -359,7 +359,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.SSHKeysApi(api_client)
+    api_instance = vpcloud_client.SSHKeysAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     ssh_key_id = 'ssh_key_id_example' # str | Identifier of an SSH key record in the caller's organization. Every public key held by that record is removed from the fleet.
     idempotency_key = '123e4567-e89b-12d3-a456-426614174000' # str | Unique key that makes retrying this request safe: a retry with the same key returns the first response instead of running the request again. Optional, but strongly recommended. Use a new UUID v4 for each operation, up to 255 characters. Most responses are kept for 24 hours. See API conventions for conflicts, mismatched retries and errors. (optional)
@@ -367,10 +367,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Revoke an SSH key from a running fleet
         api_response = api_instance.remove_fleet_ssh_key(fleet_id, ssh_key_id, idempotency_key=idempotency_key)
-        print("The response of SSHKeysApi->remove_fleet_ssh_key:\n")
+        print("The response of SSHKeysAPI->remove_fleet_ssh_key:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling SSHKeysApi->remove_fleet_ssh_key: %s\n" % e)
+        print("Exception when calling SSHKeysAPI->remove_fleet_ssh_key: %s\n" % e)
 ```
 
 

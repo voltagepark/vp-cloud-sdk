@@ -24,7 +24,7 @@ def _serializers():
     for module_info in pkgutil.iter_modules(vpcloud_client.api.__path__):
         module = importlib.import_module(f"vpcloud_client.api.{module_info.name}")
         for _, cls in inspect.getmembers(module, inspect.isclass):
-            if not cls.__name__.endswith("Api") or cls.__module__ != module.__name__:
+            if not cls.__name__.endswith("API") or cls.__module__ != module.__name__:
                 continue
             for name, fn in inspect.getmembers(cls, inspect.isfunction):
                 if not (name.startswith("_") and name.endswith("_serialize")):

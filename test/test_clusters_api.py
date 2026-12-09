@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.clusters_api import ClustersApi
+from vpcloud_client.api.clusters_api import ClustersAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestClustersApi:
-    """ClustersApi unit tests"""
+class TestClustersAPI:
+    """ClustersAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return ClustersApi(api_client=ApiClient(config))
+        return ClustersAPI(api_client=ApiClient(config))
 
     def test_resolve_clusters_success(self, api_instance):
         """Test successful resolve_clusters request.

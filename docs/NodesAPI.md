@@ -1,13 +1,13 @@
-# vpcloud_client.NodesApi
+# vpcloud_client.NodesAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**get_fleet_node_details**](NodesApi.md#get_fleet_node_details) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId}/details | Get consolidated node details
-[**get_node_by_fleet_id**](NodesApi.md#get_node_by_fleet_id) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId} | Get node details
-[**get_node_power_state**](NodesApi.md#get_node_power_state) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId}/power | Get node power state
-[**list_nodes_by_fleet_id**](NodesApi.md#list_nodes_by_fleet_id) | **GET** /v1/fleets/{fleetId}/nodes | List nodes in a fleet
+[**get_fleet_node_details**](NodesAPI.md#get_fleet_node_details) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId}/details | Get consolidated node details
+[**get_node_by_fleet_id**](NodesAPI.md#get_node_by_fleet_id) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId} | Get node details
+[**get_node_power_state**](NodesAPI.md#get_node_power_state) | **GET** /v1/fleets/{fleetId}/nodes/{nodeId}/power | Get node power state
+[**list_nodes_by_fleet_id**](NodesAPI.md#list_nodes_by_fleet_id) | **GET** /v1/fleets/{fleetId}/nodes | List nodes in a fleet
 
 
 # **get_fleet_node_details**
@@ -35,17 +35,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.NodesApi(api_client)
+    api_instance = vpcloud_client.NodesAPI(api_client)
     fleet_id = 'fleet_id_example' # str | Fleet identifier
     node_id = 'g0546' # str | Node identifier (fleet node id)
 
     try:
         # Get consolidated node details
         api_response = api_instance.get_fleet_node_details(fleet_id, node_id)
-        print("The response of NodesApi->get_fleet_node_details:\n")
+        print("The response of NodesAPI->get_fleet_node_details:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling NodesApi->get_fleet_node_details: %s\n" % e)
+        print("Exception when calling NodesAPI->get_fleet_node_details: %s\n" % e)
 ```
 
 
@@ -112,17 +112,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.NodesApi(api_client)
+    api_instance = vpcloud_client.NodesAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     node_id = 'i-0abc123def456' # str | Node identifier (from list nodes response)
 
     try:
         # Get node details
         api_response = api_instance.get_node_by_fleet_id(fleet_id, node_id)
-        print("The response of NodesApi->get_node_by_fleet_id:\n")
+        print("The response of NodesAPI->get_node_by_fleet_id:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling NodesApi->get_node_by_fleet_id: %s\n" % e)
+        print("Exception when calling NodesAPI->get_node_by_fleet_id: %s\n" % e)
 ```
 
 
@@ -181,17 +181,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.NodesApi(api_client)
+    api_instance = vpcloud_client.NodesAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     node_id = 'g311' # str | Node identifier (from list nodes response)
 
     try:
         # Get node power state
         api_response = api_instance.get_node_power_state(fleet_id, node_id)
-        print("The response of NodesApi->get_node_power_state:\n")
+        print("The response of NodesAPI->get_node_power_state:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling NodesApi->get_node_power_state: %s\n" % e)
+        print("Exception when calling NodesAPI->get_node_power_state: %s\n" % e)
 ```
 
 
@@ -260,7 +260,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.NodesApi(api_client)
+    api_instance = vpcloud_client.NodesAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     limit = 100 # int | Nodes per page (default: 100) (optional) (default to 100)
     next_token = 'next_token_example' # str | Token from previous response for next page (optional)
@@ -268,10 +268,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # List nodes in a fleet
         api_response = api_instance.list_nodes_by_fleet_id(fleet_id, limit=limit, next_token=next_token)
-        print("The response of NodesApi->list_nodes_by_fleet_id:\n")
+        print("The response of NodesAPI->list_nodes_by_fleet_id:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling NodesApi->list_nodes_by_fleet_id: %s\n" % e)
+        print("Exception when calling NodesAPI->list_nodes_by_fleet_id: %s\n" % e)
 ```
 
 

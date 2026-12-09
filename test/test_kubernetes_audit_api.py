@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.kubernetes_audit_api import KubernetesAuditApi
+from vpcloud_client.api.kubernetes_audit_api import KubernetesAuditAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestKubernetesAuditApi:
-    """KubernetesAuditApi unit tests"""
+class TestKubernetesAuditAPI:
+    """KubernetesAuditAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return KubernetesAuditApi(api_client=ApiClient(config))
+        return KubernetesAuditAPI(api_client=ApiClient(config))
 
     def test_cancel_audit_query_success(self, api_instance):
         """Test successful cancel_audit_query request.

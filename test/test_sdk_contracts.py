@@ -19,6 +19,7 @@ import pkgutil
 import re
 import runpy
 import typing
+import warnings
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -69,7 +70,7 @@ MODEL_CLASSES = _classes_in_package(
 )
 STRUCT_MODELS = [c for c in MODEL_CLASSES if 'actual_instance' not in c.model_fields]
 ENUM_CLASSES = _classes_in_package(vpcloud_client.models, lambda c: issubclass(c, enum.Enum))
-API_CLASSES = _classes_in_package(vpcloud_client.api, lambda c: c.__name__.endswith('Api'))
+API_CLASSES = _classes_in_package(vpcloud_client.api, lambda c: c.__name__.endswith('API'))
 
 OPERATIONS = [
     (api_cls, name)
@@ -413,6 +414,67 @@ def test_generated_enums_round_trip(enum_cls):
 # ---------------------------------------------------------------------------
 # API operations
 # ---------------------------------------------------------------------------
+
+def test_api_classes_use_api_suffix():
+    classes = _classes_in_package(
+        vpcloud_client.api, lambda c: not c.__name__.startswith('_')
+    )
+    assert classes
+    assert [c.__name__ for c in classes] == [c.__name__ for c in API_CLASSES]
+
+
+@pytest.mark.parametrize('api_cls', API_CLASSES, ids=lambda c: c.__name__)
+def test_old_api_class_names_still_resolve_with_a_warning(api_cls):
+    old = api_cls.__name__[:-3] + 'Api'
+    module = importlib.import_module(api_cls.__module__)
+    message = f'{old} is deprecated; use {api_cls.__name__}'
+    for owner in (vpcloud_client, vpcloud_client.api, module):
+        caller_line = inspect.currentframe().f_lineno + 2
+        with pytest.warns(DeprecationWarning, match=message) as record:
+            assert getattr(owner, old) is api_cls
+        assert len(record) == 1
+        assert (record[0].filename, record[0].lineno) == (__file__, caller_line)
+
+
+@pytest.mark.parametrize(
+    'owner_name',
+    ['vpcloud_client', 'vpcloud_client.api', 'vpcloud_client.api.fleets_api'],
+)
+def test_old_api_class_names_work_with_from_import(owner_name):
+    old = 'FleetsApi'
+    message = 'FleetsApi is deprecated; use FleetsAPI'
+    with pytest.warns(DeprecationWarning, match=message):
+        imported = getattr(__import__(owner_name, fromlist=[old]), old)
+    assert imported is vpcloud_client.FleetsAPI
+
+
+def test_deprecated_aliases_excluded_from_exports_and_star_imports():
+    expected_api_names = frozenset(c.__name__ for c in API_CLASSES)
+    assert vpcloud_client._API_CLASSES == expected_api_names
+    assert vpcloud_client.api._API_CLASSES == expected_api_names
+
+    deprecated_names = {c.__name__[:-3] + 'Api' for c in API_CLASSES}
+    assert deprecated_names.isdisjoint(vpcloud_client.__all__)
+    assert expected_api_names.issubset(vpcloud_client.__all__)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', DeprecationWarning)
+        for name in vpcloud_client.__all__:
+            getattr(vpcloud_client, name)
+
+    modules = [importlib.import_module(c.__module__) for c in API_CLASSES]
+    for owner in (vpcloud_client.api, *modules):
+        assert '__all__' not in vars(owner)
+        assert deprecated_names.isdisjoint(vars(owner))
+
+
+def test_unknown_names_still_raise_attribute_error():
+    owners = (vpcloud_client, vpcloud_client.api, vpcloud_client.api.fleets_api)
+    for owner in owners:
+        for name in ('NoSuchApi', 'Api', 'NoSuchThing'):
+            with pytest.raises(AttributeError):
+                getattr(owner, name)
+
 
 def _operation_spec(api_cls, name):
     """Read the HTTP method, path, parameter wiring and success response type

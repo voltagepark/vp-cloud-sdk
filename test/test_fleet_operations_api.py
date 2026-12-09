@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.fleet_operations_api import FleetOperationsApi
+from vpcloud_client.api.fleet_operations_api import FleetOperationsAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestFleetOperationsApi:
-    """FleetOperationsApi unit tests"""
+class TestFleetOperationsAPI:
+    """FleetOperationsAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return FleetOperationsApi(api_client=ApiClient(config))
+        return FleetOperationsAPI(api_client=ApiClient(config))
 
     def test_modify_fleet_storage_success(self, api_instance):
         """Test successful modify_fleet_storage request.

@@ -16,7 +16,7 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from vpcloud_client import ApiClient
-from vpcloud_client.api.storage_api import StorageApi
+from vpcloud_client.api.storage_api import StorageAPI
 from vpcloud_client.exceptions import ConflictException, NotFoundException
 from vpcloud_client.models.add_storage_view_request import AddStorageViewRequest
 from vpcloud_client.models.storage_protection_policy import StorageProtectionPolicy
@@ -48,15 +48,15 @@ def json_response(status, payload):
 
 @pytest.fixture
 def api():
-    return StorageApi(api_client=ApiClient(create_test_config()))
+    return StorageAPI(api_client=ApiClient(create_test_config()))
 
 
 def mock_request(api, response):
     return patch.object(api.api_client.rest_client, 'request', return_value=response)
 
 
-class TestStorageApi:
-    """StorageApi request/response tests with a mocked REST client."""
+class TestStorageAPI:
+    """StorageAPI request/response tests with a mocked REST client."""
 
     def test_add_storage_view(self, api):
         request = AddStorageViewRequest(mountPoint='/data', size=10 * MIB)

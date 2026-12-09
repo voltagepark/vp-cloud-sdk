@@ -13,20 +13,20 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock
-from vpcloud_client.api.machine_images_api import MachineImagesApi
+from vpcloud_client.api.machine_images_api import MachineImagesAPI
 from vpcloud_client.exceptions import ApiException
 from vpcloud_client import ApiClient
 from test.utils import create_test_config, MockResponse
 
 
-class TestMachineImagesApi:
-    """MachineImagesApi unit tests"""
+class TestMachineImagesAPI:
+    """MachineImagesAPI unit tests"""
 
     @pytest.fixture
     def api_instance(self):
         """Create API instance for testing."""
         config = create_test_config()
-        return MachineImagesApi(api_client=ApiClient(config))
+        return MachineImagesAPI(api_client=ApiClient(config))
 
     def test_list_machine_images_success(self, api_instance):
         """Test successful list_machine_images request.

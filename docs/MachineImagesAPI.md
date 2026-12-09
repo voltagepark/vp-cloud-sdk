@@ -1,10 +1,10 @@
-# vpcloud_client.MachineImagesApi
+# vpcloud_client.MachineImagesAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**list_machine_images**](MachineImagesApi.md#list_machine_images) | **GET** /v1/machine-images | List bootable machine images
+[**list_machine_images**](MachineImagesAPI.md#list_machine_images) | **GET** /v1/machine-images | List bootable machine images
 
 
 # **list_machine_images**
@@ -30,15 +30,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.MachineImagesApi(api_client)
+    api_instance = vpcloud_client.MachineImagesAPI(api_client)
 
     try:
         # List bootable machine images
         api_response = api_instance.list_machine_images()
-        print("The response of MachineImagesApi->list_machine_images:\n")
+        print("The response of MachineImagesAPI->list_machine_images:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling MachineImagesApi->list_machine_images: %s\n" % e)
+        print("Exception when calling MachineImagesAPI->list_machine_images: %s\n" % e)
 ```
 
 

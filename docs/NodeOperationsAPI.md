@@ -1,10 +1,10 @@
-# vpcloud_client.NodeOperationsApi
+# vpcloud_client.NodeOperationsAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**create_node_power_operation**](NodeOperationsApi.md#create_node_power_operation) | **POST** /v1/fleets/{fleetId}/nodes/{nodeId}/power | Queue a node power operation
+[**create_node_power_operation**](NodeOperationsAPI.md#create_node_power_operation) | **POST** /v1/fleets/{fleetId}/nodes/{nodeId}/power | Queue a node power operation
 
 
 # **create_node_power_operation**
@@ -31,7 +31,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.NodeOperationsApi(api_client)
+    api_instance = vpcloud_client.NodeOperationsAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     node_id = 'g311' # str | Node identifier (from list nodes response)
     idempotency_key = 'idempotency_key_example' # str | Unique key for idempotent retries. Required for power operations.
@@ -40,10 +40,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Queue a node power operation
         api_response = api_instance.create_node_power_operation(fleet_id, node_id, idempotency_key, node_power_operation)
-        print("The response of NodeOperationsApi->create_node_power_operation:\n")
+        print("The response of NodeOperationsAPI->create_node_power_operation:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling NodeOperationsApi->create_node_power_operation: %s\n" % e)
+        print("Exception when calling NodeOperationsAPI->create_node_power_operation: %s\n" % e)
 ```
 
 

@@ -1,12 +1,12 @@
-# vpcloud_client.AuditApi
+# vpcloud_client.AuditAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**get_audit_log_export**](AuditApi.md#get_audit_log_export) | **GET** /v1/audit-logs/export | Check the 90-day audit log export and get its download URL
-[**get_audit_logs**](AuditApi.md#get_audit_logs) | **GET** /v1/audit-logs | List recent audit logs for your organization
-[**start_audit_log_export**](AuditApi.md#start_audit_log_export) | **POST** /v1/audit-logs/export | Start building the 90-day audit log export for your organization
+[**get_audit_log_export**](AuditAPI.md#get_audit_log_export) | **GET** /v1/audit-logs/export | Check the 90-day audit log export and get its download URL
+[**get_audit_logs**](AuditAPI.md#get_audit_logs) | **GET** /v1/audit-logs | List recent audit logs for your organization
+[**start_audit_log_export**](AuditAPI.md#start_audit_log_export) | **POST** /v1/audit-logs/export | Start building the 90-day audit log export for your organization
 
 
 # **get_audit_log_export**
@@ -42,15 +42,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.AuditApi(api_client)
+    api_instance = vpcloud_client.AuditAPI(api_client)
 
     try:
         # Check the 90-day audit log export and get its download URL
         api_response = api_instance.get_audit_log_export()
-        print("The response of AuditApi->get_audit_log_export:\n")
+        print("The response of AuditAPI->get_audit_log_export:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling AuditApi->get_audit_log_export: %s\n" % e)
+        print("Exception when calling AuditAPI->get_audit_log_export: %s\n" % e)
 ```
 
 
@@ -118,15 +118,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.AuditApi(api_client)
+    api_instance = vpcloud_client.AuditAPI(api_client)
 
     try:
         # List recent audit logs for your organization
         api_response = api_instance.get_audit_logs()
-        print("The response of AuditApi->get_audit_logs:\n")
+        print("The response of AuditAPI->get_audit_logs:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling AuditApi->get_audit_logs: %s\n" % e)
+        print("Exception when calling AuditAPI->get_audit_logs: %s\n" % e)
 ```
 
 
@@ -192,15 +192,15 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.AuditApi(api_client)
+    api_instance = vpcloud_client.AuditAPI(api_client)
 
     try:
         # Start building the 90-day audit log export for your organization
         api_response = api_instance.start_audit_log_export()
-        print("The response of AuditApi->start_audit_log_export:\n")
+        print("The response of AuditAPI->start_audit_log_export:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling AuditApi->start_audit_log_export: %s\n" % e)
+        print("Exception when calling AuditAPI->start_audit_log_export: %s\n" % e)
 ```
 
 

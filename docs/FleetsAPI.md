@@ -1,13 +1,13 @@
-# vpcloud_client.FleetsApi
+# vpcloud_client.FleetsAPI
 
 All URIs are relative to your region's API endpoint, for example *https://api.iad1.voltagepark.com*. Set `Configuration(region=...)` or `VPCLOUD_REGION` to pick it.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**get_fleet**](FleetsApi.md#get_fleet) | **GET** /v1/fleets/{fleetId} | Get fleet details
-[**get_fleet_health**](FleetsApi.md#get_fleet_health) | **GET** /v1/fleets/{fleetId}/health | Get fleet health metrics
-[**get_fleet_history**](FleetsApi.md#get_fleet_history) | **GET** /v1/fleets/{fleetId}/history | Get fleet event history
-[**list_fleets**](FleetsApi.md#list_fleets) | **GET** /v1/fleets | List your fleets
+[**get_fleet**](FleetsAPI.md#get_fleet) | **GET** /v1/fleets/{fleetId} | Get fleet details
+[**get_fleet_health**](FleetsAPI.md#get_fleet_health) | **GET** /v1/fleets/{fleetId}/health | Get fleet health metrics
+[**get_fleet_history**](FleetsAPI.md#get_fleet_history) | **GET** /v1/fleets/{fleetId}/history | Get fleet event history
+[**list_fleets**](FleetsAPI.md#list_fleets) | **GET** /v1/fleets | List your fleets
 
 
 # **get_fleet**
@@ -40,16 +40,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.FleetsApi(api_client)
+    api_instance = vpcloud_client.FleetsAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
 
     try:
         # Get fleet details
         api_response = api_instance.get_fleet(fleet_id)
-        print("The response of FleetsApi->get_fleet:\n")
+        print("The response of FleetsAPI->get_fleet:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling FleetsApi->get_fleet: %s\n" % e)
+        print("Exception when calling FleetsAPI->get_fleet: %s\n" % e)
 ```
 
 
@@ -114,16 +114,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.FleetsApi(api_client)
+    api_instance = vpcloud_client.FleetsAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
 
     try:
         # Get fleet health metrics
         api_response = api_instance.get_fleet_health(fleet_id)
-        print("The response of FleetsApi->get_fleet_health:\n")
+        print("The response of FleetsAPI->get_fleet_health:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling FleetsApi->get_fleet_health: %s\n" % e)
+        print("Exception when calling FleetsAPI->get_fleet_health: %s\n" % e)
 ```
 
 
@@ -189,7 +189,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.FleetsApi(api_client)
+    api_instance = vpcloud_client.FleetsAPI(api_client)
     fleet_id = '900e8eac-2b1f-421f-a635-72556268b41f' # str | Fleet identifier
     limit = 1000 # int | Maximum number of events per page (default: 1000, max: 1000) (optional) (default to 1000)
     next_token = 'next_token_example' # str | Token from previous response to get next page of events (optional)
@@ -197,10 +197,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Get fleet event history
         api_response = api_instance.get_fleet_history(fleet_id, limit=limit, next_token=next_token)
-        print("The response of FleetsApi->get_fleet_history:\n")
+        print("The response of FleetsAPI->get_fleet_history:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling FleetsApi->get_fleet_history: %s\n" % e)
+        print("Exception when calling FleetsAPI->get_fleet_history: %s\n" % e)
 ```
 
 
@@ -268,17 +268,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.FleetsApi(api_client)
+    api_instance = vpcloud_client.FleetsAPI(api_client)
     limit = 56 # int | Optional: Maximum number of fleets to return per page (0-100). Use 0 to get all results in paginated format. If provided, response includes pagination metadata. (optional)
     next_token = 'next_token_example' # str | Optional: Pagination token from previous response to retrieve the next page. Only valid when 'limit' is provided. (optional)
 
     try:
         # List your fleets
         api_response = api_instance.list_fleets(limit=limit, next_token=next_token)
-        print("The response of FleetsApi->list_fleets:\n")
+        print("The response of FleetsAPI->list_fleets:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling FleetsApi->list_fleets: %s\n" % e)
+        print("Exception when calling FleetsAPI->list_fleets: %s\n" % e)
 ```
 
 

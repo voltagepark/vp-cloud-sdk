@@ -1,14 +1,14 @@
-# vpcloud_client.KubernetesAuditApi
+# vpcloud_client.KubernetesAuditAPI
 
-Per-cluster URIs and `ClustersApi` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsApi` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersApi.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
+Per-cluster URIs and `ClustersAPI` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**cancel_audit_query**](KubernetesAuditApi.md#cancel_audit_query) | **POST** /v1/clusters/{cluster_id}/audit/queries/{query_id}/cancel | Cancel an audit log query
-[**create_audit_query**](KubernetesAuditApi.md#create_audit_query) | **POST** /v1/clusters/{cluster_id}/audit/queries | Start an audit log query
-[**get_audit_coverage**](KubernetesAuditApi.md#get_audit_coverage) | **GET** /v1/clusters/{cluster_id}/audit/coverage | Get audit log coverage
-[**get_audit_query**](KubernetesAuditApi.md#get_audit_query) | **GET** /v1/clusters/{cluster_id}/audit/queries/{query_id} | Get an audit log query
-[**get_audit_query_results**](KubernetesAuditApi.md#get_audit_query_results) | **GET** /v1/clusters/{cluster_id}/audit/queries/{query_id}/results | Read audit log query results
+[**cancel_audit_query**](KubernetesAuditAPI.md#cancel_audit_query) | **POST** /v1/clusters/{cluster_id}/audit/queries/{query_id}/cancel | Cancel an audit log query
+[**create_audit_query**](KubernetesAuditAPI.md#create_audit_query) | **POST** /v1/clusters/{cluster_id}/audit/queries | Start an audit log query
+[**get_audit_coverage**](KubernetesAuditAPI.md#get_audit_coverage) | **GET** /v1/clusters/{cluster_id}/audit/coverage | Get audit log coverage
+[**get_audit_query**](KubernetesAuditAPI.md#get_audit_query) | **GET** /v1/clusters/{cluster_id}/audit/queries/{query_id} | Get an audit log query
+[**get_audit_query_results**](KubernetesAuditAPI.md#get_audit_query_results) | **GET** /v1/clusters/{cluster_id}/audit/queries/{query_id}/results | Read audit log query results
 
 
 # **cancel_audit_query**
@@ -34,17 +34,17 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesAuditApi(api_client)
+    api_instance = vpcloud_client.KubernetesAuditAPI(api_client)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
 
     try:
         # Cancel an audit log query
         api_response = api_instance.cancel_audit_query(cluster_id, query_id)
-        print("The response of KubernetesAuditApi->cancel_audit_query:\n")
+        print("The response of KubernetesAuditAPI->cancel_audit_query:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesAuditApi->cancel_audit_query: %s\n" % e)
+        print("Exception when calling KubernetesAuditAPI->cancel_audit_query: %s\n" % e)
 ```
 
 
@@ -103,7 +103,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesAuditApi(api_client)
+    api_instance = vpcloud_client.KubernetesAuditAPI(api_client)
     now = datetime.datetime.now(datetime.timezone.utc)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     create_audit_query_request = vpcloud_client.CreateAuditQueryRequest(start=now - datetime.timedelta(hours=1), end=now, verbs=['delete']) # CreateAuditQueryRequest | 
@@ -111,10 +111,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Start an audit log query
         api_response = api_instance.create_audit_query(cluster_id, create_audit_query_request)
-        print("The response of KubernetesAuditApi->create_audit_query:\n")
+        print("The response of KubernetesAuditAPI->create_audit_query:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesAuditApi->create_audit_query: %s\n" % e)
+        print("Exception when calling KubernetesAuditAPI->create_audit_query: %s\n" % e)
 ```
 
 
@@ -171,16 +171,16 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesAuditApi(api_client)
+    api_instance = vpcloud_client.KubernetesAuditAPI(api_client)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
 
     try:
         # Get audit log coverage
         api_response = api_instance.get_audit_coverage(cluster_id)
-        print("The response of KubernetesAuditApi->get_audit_coverage:\n")
+        print("The response of KubernetesAuditAPI->get_audit_coverage:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesAuditApi->get_audit_coverage: %s\n" % e)
+        print("Exception when calling KubernetesAuditAPI->get_audit_coverage: %s\n" % e)
 ```
 
 
@@ -236,7 +236,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesAuditApi(api_client)
+    api_instance = vpcloud_client.KubernetesAuditAPI(api_client)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
     wait_seconds = 56 # int | Seconds to wait for the query to change state before answering, up to 20. (optional)
@@ -244,10 +244,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Get an audit log query
         api_response = api_instance.get_audit_query(cluster_id, query_id, wait_seconds=wait_seconds)
-        print("The response of KubernetesAuditApi->get_audit_query:\n")
+        print("The response of KubernetesAuditAPI->get_audit_query:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesAuditApi->get_audit_query: %s\n" % e)
+        print("Exception when calling KubernetesAuditAPI->get_audit_query: %s\n" % e)
 ```
 
 
@@ -305,7 +305,7 @@ configuration = vpcloud_client.Configuration()
 # Enter a context with an instance of the API client
 with vpcloud_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
-    api_instance = vpcloud_client.KubernetesAuditApi(api_client)
+    api_instance = vpcloud_client.KubernetesAuditAPI(api_client)
     cluster_id = 'cluster_id_example' # str | Required, nonblank ID of a cluster your organization owns. For organization-wide metrics, use queryOrgMetrics or queryOrgMetricsRange.
     query_id = 'query_id_example' # str | The queryId that createAuditQuery returned.
     page_size = 56 # int | Events per page, up to 1000. Defaults to 500. (optional)
@@ -314,10 +314,10 @@ with vpcloud_client.ApiClient(configuration) as api_client:
     try:
         # Read audit log query results
         api_response = api_instance.get_audit_query_results(cluster_id, query_id, page_size=page_size, page_token=page_token)
-        print("The response of KubernetesAuditApi->get_audit_query_results:\n")
+        print("The response of KubernetesAuditAPI->get_audit_query_results:\n")
         pprint(api_response)
     except Exception as e:
-        print("Exception when calling KubernetesAuditApi->get_audit_query_results: %s\n" % e)
+        print("Exception when calling KubernetesAuditAPI->get_audit_query_results: %s\n" % e)
 ```
 
 
