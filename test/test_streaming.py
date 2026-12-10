@@ -17,6 +17,7 @@ import httpx
 import pytest
 
 import vpcloud_client
+from vpcloud_client import rest, routing, streaming
 from vpcloud_client.credentials import AuthenticationError
 from vpcloud_client.streaming import (
     TAIL_PROCEDURE,
@@ -279,9 +280,41 @@ def test_tail_requires_query(stream, query):
         stream(config(), query, cluster_id="c")
 
 
-def test_default_http_targets_observatory_host(no_region_env):
+@pytest.fixture
+def opened(monkeypatch):
+    """Streams the SDK opens with its own httpx client get an empty stream,
+    and no region lists any cluster. Returns the host each stream opened."""
+    hosts = []
+
+    def handler(request):
+        hosts.append(str(request.url).split("/observatory.v1.")[0])
+        return stream_response(end_stream())
+
+    def no_clusters(self, method, url, headers=None, body=None, post_params=None, _request_timeout=None):
+        assert _request_timeout == routing.RESOLVE_TIMEOUT
+        return rest.RESTResponse(FakeRESTResponse(200, {"clusters": []}))
+
+    sync_client, async_client = httpx.Client, httpx.AsyncClient
+    monkeypatch.setattr(streaming.httpx, "Client", lambda **kw: sync_client(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(streaming.httpx, "AsyncClient", lambda **kw: async_client(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(rest.RESTClientObject, "request", no_clusters)
+    return hosts
+
+
+class FakeRESTResponse:
+    def __init__(self, status, body):
+        import urllib3
+
+        self.status = status
+        self.reason = "OK"
+        self.data = json.dumps(body).encode()
+        self.headers = urllib3.HTTPHeaderDict({"content-type": "application/json"})
+
+
+def test_default_http_targets_observatory_host(no_region_env, opened):
     stream = watch(config(observatory_host="https://beta.observatory.voltagepark.com"), "up", cluster_id="c-1")
-    assert str(stream._http.base_url) == "https://beta.observatory.voltagepark.com"
+    list(stream)
+    assert opened == ["https://beta.observatory.voltagepark.com"]
     stream.close()
     assert stream._http.is_closed
 
@@ -301,32 +334,33 @@ def no_region_env(monkeypatch, tmp_path):
 ORD1 = "https://ord1.observatory.voltagepark.com"
 SEA1 = "https://sea1.observatory.voltagepark.com"
 DFW2 = "https://dfw2.observatory.voltagepark.com"
+IAD1 = "https://iad1.observatory.voltagepark.com"
 DEFAULT = "https://observatory.voltagepark.com"
 
 
-def opened_base_urls(cfg):
-    """The base URL each stream kind opens against: watch for one cluster,
-    tail, org-wide watch, then the async versions."""
+def opened_hosts(cfg, opened):
+    """The host each stream kind opens against: watch for one cluster, tail,
+    org-wide watch, then the async versions."""
     async def open_async():
-        streams = [awatch(cfg, "up", cluster_id="c-1"), atail(cfg, "error", cluster_id="c-1"), awatch(cfg, "up")]
-        urls = [str(s._http.base_url) for s in streams]
-        for s in streams:
-            await s.aclose()
-        return urls
+        for stream in (awatch(cfg, "up", cluster_id="c-1"), atail(cfg, "error", cluster_id="c-1"), awatch(cfg, "up")):
+            async with stream:
+                [event async for event in stream]
 
-    streams = [watch(cfg, "up", cluster_id="c-1"), tail(cfg, "error", cluster_id="c-1"), watch(cfg, "up")]
-    urls = [str(s._http.base_url) for s in streams]
-    for s in streams:
-        s.close()
-    return urls + asyncio.run(open_async())
+    for stream in (watch(cfg, "up", cluster_id="c-1"), tail(cfg, "error", cluster_id="c-1"), watch(cfg, "up")):
+        with stream:
+            list(stream)
+    asyncio.run(open_async())
+    hosts = list(opened)
+    opened.clear()
+    return hosts
 
 
 @pytest.mark.parametrize("kwargs,per_cluster,org_wide", [
-    ({"region": "ord1"}, ORD1, ORD1),
-    ({"region": "iad1"}, DEFAULT, DEFAULT),
+    ({"region": "ord1"}, ORD1, DEFAULT),
+    ({"region": "iad1"}, IAD1, DEFAULT),
     ({"region": "sea1"}, SEA1, DEFAULT),
     ({"region": "dfw2"}, DFW2, DEFAULT),
-    ({"region": "ord1", "observatory_host": "https://proxy.example"}, "https://proxy.example", ORD1),
+    ({"region": "ord1", "observatory_host": "https://proxy.example"}, "https://proxy.example", DEFAULT),
     ({"region": "sea1", "observatory_host": "https://proxy.example"}, "https://proxy.example", DEFAULT),
     (
         {"region": "sea1", "observatory_host": "https://proxy.example", "observatory_org_host": "https://org.example"},
@@ -334,15 +368,15 @@ def opened_base_urls(cfg):
         "https://org.example",
     ),
 ])
-def test_streams_open_against_the_regions_endpoint(no_region_env, kwargs, per_cluster, org_wide):
-    assert opened_base_urls(config(**kwargs)) == [per_cluster, per_cluster, org_wide] * 2
+def test_streams_open_against_the_regions_endpoint(no_region_env, opened, kwargs, per_cluster, org_wide):
+    assert opened_hosts(config(**kwargs), opened) == [per_cluster, per_cluster, org_wide] * 2
 
 
-def test_streams_ignore_an_unknown_env_region(no_region_env, monkeypatch):
+def test_streams_ignore_an_unknown_env_region(no_region_env, opened, monkeypatch):
     monkeypatch.setenv("VPCLOUD_REGION", "ord-1")
-    assert opened_base_urls(config()) == [DEFAULT] * 6
+    assert opened_hosts(config(), opened) == [IAD1, IAD1, DEFAULT] * 2
     monkeypatch.setenv("VPCLOUD_REGION", "ord1")
-    assert opened_base_urls(config()) == [ORD1] * 6
+    assert opened_hosts(config(), opened) == [ORD1, ORD1, DEFAULT] * 2
 
 
 def test_harbor_token_is_never_sent(monkeypatch, tmp_path):

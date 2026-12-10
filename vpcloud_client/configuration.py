@@ -35,10 +35,11 @@ from vpcloud_client.credentials import (
     harbor_region,
 )
 from vpcloud_client.retry import RetryStrategy
+from vpcloud_client.routing import PlacementCache, is_org_endpoint
 
 # Observatory operations that span the organization rather than one cluster.
-# They go to Configuration.observatory_org_host; every other Observatory
-# operation goes to observatory_host.
+# They go to Configuration.observatory_org_host; a per-cluster operation goes
+# to its cluster's region (routing.py), and resolve_clusters to observatory_host.
 OBSERVATORY_ORG_WIDE_PATHS = frozenset({"/v1/query", "/v1/query_range"})
 
 JSON_SCHEMA_VALIDATION_KEYWORDS = {
@@ -156,17 +157,16 @@ class Configuration:
     :param region: Harbor region for fleets, nodes, Kubernetes, storage and the other
       regional APIs (sea1, iad1, dfw2 or ord1). Picks the API endpoint and token audience.
       Falls back to VPCLOUD_REGION, then the credentials file profile's region, when
-      host isn't set. The Observability APIs don't need it, but it also picks their
-      endpoint (see observatory_host).
-    :param observatory_host: Base url of the Observability APIs (metrics, logs, audit),
-      except org-wide metrics (see observatory_org_host). Falls back to
-      VPCLOUD_OBSERVATORY_HOST, then the region's Observability endpoint, then
-      https://observatory.voltagepark.com.
+      host isn't set. The Observability APIs don't need it; it picks the endpoint
+      for a cluster the SDK can't place (see observatory_host).
+    :param observatory_host: Base url for every per-cluster Observability call
+      (metrics, logs, audit), for example a proxy. Falls back to
+      VPCLOUD_OBSERVATORY_HOST. Unset, each per-cluster call goes to its cluster's
+      regional endpoint, which the SDK looks up (see routing.py).
     :param observatory_org_host: Base url for org-wide metrics. Falls back to
       VPCLOUD_OBSERVATORY_ORG_HOST, then https://beta.observatory.voltagepark.com
       when Observatory tokens come from beta's tenant (observatory_host is beta's
-      endpoint, or observatory_auth0_domain is beta's tenant), then the region's
-      Observability endpoint if it serves org-wide metrics, then
+      endpoint, or observatory_auth0_domain is beta's tenant), then
       https://observatory.voltagepark.com. observatory_host never changes it.
     :param ignore_operation_servers
       Boolean to ignore operation servers for the API client.
@@ -316,6 +316,8 @@ class Configuration:
            public endpoints.
         """
         self._observatory_token_managers: Dict[str, Auth0TokenManager] = {}
+        self.observatory_placements = PlacementCache()
+        """Each cluster's regional endpoint, as the SDK has learned it."""
         self.logger = {}
         """Logging Settings
         """
@@ -823,7 +825,7 @@ class Configuration:
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: 1.0.0\n"\
-               "SDK Package Version: 4.2.0".\
+               "SDK Package Version: 4.3.0".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self) -> List[HostSetting]:
@@ -949,22 +951,41 @@ class Configuration:
 
     @property
     def observatory_host(self) -> str:
-        """Base URL of the Observability APIs (metrics, logs, audit), except org-wide metrics.
+        """Base URL of ClustersAPI.resolve_clusters(), and of per-cluster
+        Observability calls (metrics, logs, audit) that the SDK doesn't route
+        to their cluster's region.
 
-        observatory_host if set, else VPCLOUD_OBSERVATORY_HOST, else the
-        region's Observability endpoint, else https://observatory.voltagepark.com.
-        Each region's endpoint serves only that region's clusters.
+        observatory_host if set, else VPCLOUD_OBSERVATORY_HOST, else
+        https://beta.observatory.voltagepark.com when observatory_auth0_domain
+        is beta's tenant, else the region's Observability endpoint, else
+        https://iad1.observatory.voltagepark.com. Never
+        https://observatory.voltagepark.com, which serves no cluster: set to it,
+        it reads as unset. Unless it is set or the configuration targets beta,
+        each per-cluster call goes to its cluster's region (see routing.py),
+        and this is only where a cluster no region lists goes.
         """
-        if self._observatory_host:
+        if self._observatory_host and not is_org_endpoint(self._observatory_host):
             return self._observatory_host
-        endpoint = OBSERVATORY_REGIONS.get(self._observatory_region() or "")
-        return endpoint.host if endpoint else OBSERVATORY_DEFAULT_HOST
+        if self.observatory_auth0_domain == Auth0TokenManager.OBSERVATORY_BETA_AUTH0_DOMAIN:
+            return OBSERVATORY_BETA_HOST
+        endpoint = OBSERVATORY_REGIONS.get(self._observatory_region() or "") or OBSERVATORY_REGIONS["iad1"]
+        return endpoint.host
 
     @observatory_host.setter
     def observatory_host(self, value: Optional[str]) -> None:
-        """Send every Observability request but org-wide metrics to value; None
-        picks it by region again."""
+        """Send every per-cluster Observability request to value; None routes
+        them by cluster again. Org-wide metrics never follow it."""
         self._observatory_host = value.rstrip("/") if value else None
+
+    def _observatory_targets_beta(self) -> bool:
+        return self._observatory_token_domain() == Auth0TokenManager.OBSERVATORY_BETA_AUTH0_DOMAIN
+
+    def _observatory_routes_clusters(self) -> bool:
+        """Whether per-cluster calls go to their cluster's region (routing.py)
+        rather than to observatory_host: unless observatory_host is set, or the
+        configuration targets beta, which has one endpoint."""
+        explicit = self._observatory_host and not is_org_endpoint(self._observatory_host)
+        return not explicit and not self._observatory_targets_beta()
 
     @property
     def observatory_org_host(self) -> str:
@@ -973,17 +994,17 @@ class Configuration:
 
         observatory_org_host if set (argument or VPCLOUD_OBSERVATORY_ORG_HOST),
         else https://beta.observatory.voltagepark.com when Observatory tokens
-        come from beta's tenant, else the region's Observability endpoint if it
-        serves org-wide metrics, else https://observatory.voltagepark.com.
-        observatory_host never changes it: a proxy or local gateway for
-        per-cluster calls needs observatory_org_host set too.
+        come from beta's tenant, else https://observatory.voltagepark.com.
+        Neither observatory_host nor the region changes it: a proxy or local
+        gateway for per-cluster calls needs observatory_org_host set too. An
+        org-wide call to https://observatory.voltagepark.com that it can't
+        answer is retried once at another region's endpoint (see routing.py).
         """
         if self._observatory_org_host:
             return self._observatory_org_host
-        if self._observatory_token_domain() == Auth0TokenManager.OBSERVATORY_BETA_AUTH0_DOMAIN:
+        if self._observatory_targets_beta():
             return OBSERVATORY_BETA_HOST
-        endpoint = OBSERVATORY_REGIONS.get(self._observatory_region() or "")
-        return endpoint.host if endpoint and endpoint.org_metrics else OBSERVATORY_DEFAULT_HOST
+        return OBSERVATORY_DEFAULT_HOST
 
     @observatory_org_host.setter
     def observatory_org_host(self, value: Optional[str]) -> None:

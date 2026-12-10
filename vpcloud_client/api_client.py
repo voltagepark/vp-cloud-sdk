@@ -31,7 +31,7 @@ from vpcloud_client.configuration import OBSERVATORY_ORG_WIDE_PATHS, Configurati
 from vpcloud_client._timestamps import rfc3339
 from vpcloud_client.api_response import ApiResponse, T as ApiResponseT
 import vpcloud_client.models
-from vpcloud_client import rest
+from vpcloud_client import rest, routing
 from vpcloud_client.exceptions import (
     ApiValueError,
     ApiException,
@@ -92,7 +92,7 @@ class ApiClient:
             self.default_headers[header_name] = header_value
         self.cookie = cookie
         # Set default User-Agent.
-        self.user_agent = 'vpcloud-client/4.2.0/python'
+        self.user_agent = 'vpcloud-client/4.3.0/python'
         self.client_side_validation = configuration.client_side_validation
 
     def __enter__(self):
@@ -175,9 +175,9 @@ class ApiClient:
                               request; this effectively ignores the authentication
                               in the spec for a single request.
         :param _service: "observatory" for an Observatory operation (metrics,
-            logs, audit): it is sent to configuration.observatory_host (or
-            observatory_org_host, for an org-wide one) with an Observatory
-            token. None for a Harbor operation.
+            logs, audit): it is sent to its cluster's regional endpoint (or
+            configuration.observatory_org_host, for an org-wide one; see
+            routing.py) with an Observatory token. None for a Harbor operation.
         :return: tuple of form (path, http_method, query_params, header_params,
             body, post_params, files)
         """
@@ -194,6 +194,8 @@ class ApiClient:
             header_params = dict(
                 self.parameters_to_tuples(header_params,collection_formats)
             )
+
+        cluster_id = str((path_params or {}).get('cluster_id') or '')
 
         # path parameters
         if path_params:
@@ -228,14 +230,23 @@ class ApiClient:
                 for key, value in query_params
             ]
 
-        # request host. Observatory operations always go to observatory_host, or
-        # observatory_org_host for org-wide ones: ignore_operation_servers
-        # redirects only Harbor operations.
+        # request host. Observatory operations go where routing.py sends them:
+        # org-wide ones to observatory_org_host, per-cluster ones to the
+        # cluster's region: ignore_operation_servers redirects only Harbor
+        # operations.
+        route = None
         if _service == "observatory":
             if resource_path in OBSERVATORY_ORG_WIDE_PATHS:
-                request_host = self.configuration.observatory_org_host
+                request_host, fail_over = routing.org_host(config)
+                route = routing.Route("org", request_host, fail_over=fail_over)
+            elif cluster_id:
+                request_host = routing.cluster_host(config, cluster_id, self, _request_auth)
+                route = routing.Route(
+                    "cluster", request_host, cluster_id=cluster_id,
+                    routed=config._observatory_routes_clusters(),
+                )
             else:
-                request_host = self.configuration.observatory_host
+                request_host = config.observatory_host
         elif _host is None or self.configuration.ignore_operation_servers:
             request_host = self.configuration.host
         else:
@@ -266,6 +277,9 @@ class ApiClient:
             )
             url += "?" + url_query
 
+        if route is not None:
+            url = routing.RoutedUrl(url, route)
+
         return method, url, header_params, body, post_params
 
 
@@ -289,6 +303,88 @@ class ApiClient:
         :param _request_timeout: timeout setting for this request.
         :return: RESTResponse
         """
+
+        route = getattr(url, "observatory_route", None)
+        if route is not None:
+            return self._call_routed(
+                route, method, url, header_params, body, post_params, _request_timeout
+            )
+        return self._send(
+            method, url, header_params, body, post_params, _request_timeout
+        )
+
+    def _call_routed(
+        self,
+        route,
+        method,
+        url,
+        header_params=None,
+        body=None,
+        post_params=None,
+        _request_timeout=None
+    ) -> rest.RESTResponse:
+        """Send an Observatory request where routing.py placed it, and re-send
+        it once: a per-cluster request to the endpoint a misdirected answer
+        names, or an org-wide request to https://observatory.voltagepark.com
+        to another region's endpoint when that can't answer.
+        """
+        logger = self.configuration.logger["package_logger"]
+        path = url.observatory_path
+        if route.kind == "org" and route.fail_over:
+            try:
+                response = self._send(
+                    method, url, header_params, body, post_params, _request_timeout
+                )
+            except Exception as e:
+                retry_host = (
+                    routing.failover_host(routing.answering_realm(getattr(e, "headers", None)))
+                    if routing.exception_fails_over(e) else None
+                )
+                if retry_host is None:
+                    raise
+                logger.warning(f"Retrying the org-wide request at {retry_host}: {route.host} failed: {e}")
+                return self._send(
+                    method, retry_host + path, header_params, body, post_params, _request_timeout
+                )
+            if 200 <= response.status <= 299:
+                return response
+            response.read()
+            if routing.response_fails_over(response.status, response.data):
+                retry_host = routing.failover_host(response.getheader(routing.REALM_HEADER) or "")
+                if retry_host is not None:
+                    logger.warning(
+                        f"Retrying the org-wide request at {retry_host}: {route.host} answered {response.status}"
+                    )
+                    return self._send(
+                        method, retry_host + path, header_params, body, post_params, _request_timeout
+                    )
+            return response
+
+        response = self._send(
+            method, url, header_params, body, post_params, _request_timeout
+        )
+        if route.kind == "cluster" and route.routed and not 200 <= response.status <= 299:
+            response.read()
+            hint = routing.misdirect_hint(response.data, response.getheaders())
+            if hint is not None:
+                endpoint = routing.place(self.configuration, route.cluster_id, hint)
+                if endpoint is not None and not routing.same_host(endpoint, route.host):
+                    logger.info(f"Cluster {route.cluster_id} is served at {endpoint}; re-sending there")
+                    return self._send(
+                        method, endpoint + path, header_params, body, post_params, _request_timeout
+                    )
+        return response
+
+    def _send(
+        self,
+        method,
+        url,
+        header_params=None,
+        body=None,
+        post_params=None,
+        _request_timeout=None
+    ) -> rest.RESTResponse:
+        """Send one request, with retry_strategy's retries if it is set."""
 
         # Use retry logic if retry_strategy is configured
         if self.configuration.retry_strategy:

@@ -7,8 +7,9 @@
     log lines as they arrive. Both are long-lived server streams, which the
     generated REST methods can't hold open, so this module speaks the Connect
     protocol (https://connectrpc.com/docs/protocol) over httpx: HTTP/1.1, JSON,
-    no compression. Requests go to `Configuration.observatory_host` (an
-    org-wide watch to `Configuration.observatory_org_host`) with the same
+    no compression. A stream for one cluster goes to the cluster's regional
+    endpoint, as the other per-cluster methods do (see routing.py), and an
+    org-wide watch to `Configuration.observatory_org_host`, with the same
     Observatory token as the other Observatory methods.
 
     Usage:
@@ -249,8 +250,11 @@ def watch(
 
     Args:
         client: a `vpcloud_client.ApiClient` or `Configuration`. The stream
-            goes to its `observatory_host` (`observatory_org_host` without
-            cluster_id) with an Observatory token.
+            goes to cluster_id's regional endpoint (see routing.py), or to
+            `observatory_org_host` without cluster_id, with an Observatory
+            token. An org-wide watch that can't open there (a connection or
+            TLS error, HTTP 502, 503 or 504, or `unavailable`) is opened once
+            at another region's endpoint; cursors work in every region.
         queries: one PromQL string, a list of them (named "q0", "q1", ...), or
             a {name: query} mapping. Each event carries its query's name.
         cluster_id: watch one cluster; omit to watch the whole organization.
@@ -282,8 +286,9 @@ def watch(
         connect_timeout: seconds to connect and send the request.
         headers: extra request headers.
         http: an httpx.Client to send with (for a proxy or custom TLS); its
-            base_url must be the Observatory host. By default one is created
-            from the configuration and closed with the stream.
+            base_url must be the Observatory host, and every connection goes
+            there. By default one is created from the configuration and closed
+            with the stream.
 
     The connection opens on first iteration, so errors such as
     ConnectError("permission_denied") are raised from the loop.
@@ -292,7 +297,7 @@ def watch(
     request = _watch_request(queries, cluster_id, step, mode, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return ServerStream(*_sync_http(config, http, org_wide=cluster_id is None), WATCH_PROCEDURE, request, _decode_watch, options)
+    return ServerStream(*_sync_http(config, http, cluster_id), WATCH_PROCEDURE, request, _decode_watch, options)
 
 
 def tail(
@@ -329,7 +334,7 @@ def tail(
     request = _tail_request(query, cluster_id, since, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return ServerStream(*_sync_http(config, http, org_wide=False), TAIL_PROCEDURE, request, _decode_tail, options)
+    return ServerStream(*_sync_http(config, http, cluster_id), TAIL_PROCEDURE, request, _decode_tail, options)
 
 
 def awatch(
@@ -355,7 +360,7 @@ def awatch(
     request = _watch_request(queries, cluster_id, step, mode, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return AsyncServerStream(*_async_http(config, http, org_wide=cluster_id is None), WATCH_PROCEDURE, request, _decode_watch, options)
+    return AsyncServerStream(*_async_http(config, http, cluster_id), WATCH_PROCEDURE, request, _decode_watch, options)
 
 
 def atail(
@@ -379,7 +384,7 @@ def atail(
     request = _tail_request(query, cluster_id, since, cursor)
     options = _Options(include_heartbeats, read_timeout, connect_timeout, headers, reconnect,
                        max_reconnect_attempts, reconnect_backoff, _token_source(config))
-    return AsyncServerStream(*_async_http(config, http, org_wide=False), TAIL_PROCEDURE, request, _decode_tail, options)
+    return AsyncServerStream(*_async_http(config, http, cluster_id), TAIL_PROCEDURE, request, _decode_tail, options)
 
 
 def _watch_request(
@@ -456,7 +461,9 @@ class _Options:
 class _Stream(Generic[E]):
     """State and protocol handling shared by the sync and async streams."""
 
-    def __init__(self, procedure: str, request: Dict[str, Any], decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
+    def __init__(self, route: Optional["_Route"], procedure: str, request: Dict[str, Any],
+                 decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
+        self._route = route
         self._procedure = procedure
         self._request = request
         self._decode = decode
@@ -472,6 +479,7 @@ class _Stream(Generic[E]):
         """How many times this stream has reconnected."""
         self._closed = False
         self._opened_at: Optional[str] = None
+        self._answered = False
         self._last_message: Optional[float] = None
 
     def _body(self) -> bytes:
@@ -490,6 +498,7 @@ class _Stream(Generic[E]):
 
     def _check_head(self, response: httpx.Response) -> None:
         self.response_headers = response.headers
+        self._answered = True
         content_type = response.headers.get("content-type", "")
         if response.status_code == 200 and content_type.startswith("application/connect+json"):
             return
@@ -539,6 +548,16 @@ class _Stream(Generic[E]):
         last = self._last_message
         return delivered or (last is not None and last - started >= self._options.alive_after())
 
+    def _url(self, host: Optional[str]) -> str:
+        return host + self._procedure if host else self._procedure
+
+    def _retry_host(self, err: Optional[ConnectError], received: bool, retried: bool, host: Optional[str]) -> Optional[str]:
+        """Where to open again at once after a connection that delivered
+        nothing failed, or None: once per open, see _Route.retry_host."""
+        if err is None or received or retried or self._closed or self._route is None or host is None:
+            return None
+        return self._route.retry_host(err, host, self.response_headers if self._answered else None)
+
     def _after_attempt(
         self, healthy: bool, failures: int, err: Optional[ConnectError]
     ) -> Tuple[int, Optional[float]]:
@@ -585,9 +604,9 @@ class ServerStream(_Stream[E]):
     close() may be called from another thread to stop a loop blocked waiting
     for the next event: the loop then ends cleanly, without an error."""
 
-    def __init__(self, http: httpx.Client, owns_http: bool, procedure: str, request: Dict[str, Any],
-                 decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
-        super().__init__(procedure, request, decode, options)
+    def __init__(self, http: httpx.Client, owns_http: bool, route: Optional["_Route"], procedure: str,
+                 request: Dict[str, Any], decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
+        super().__init__(route, procedure, request, decode, options)
         self._http = http
         self._owns_http = owns_http
         self._response: Optional[httpx.Response] = None
@@ -664,12 +683,16 @@ class ServerStream(_Stream[E]):
 
     def _run(self) -> Generator[E, None, None]:
         failures = 0
+        retry_host: Optional[str] = None
         while not self._closed:
-            delivered = False
+            received = delivered = False
             err: Optional[ConnectError] = None
-            started, self._last_message = _clock(), None
+            host = retry_host or (self._route.host() if self._route is not None else None)
+            retried, retry_host = retry_host is not None, None
+            started, self._last_message, self._answered = _clock(), None, False
             try:
-                for event in self._attempt():
+                for event in self._attempt(host):
+                    received = True
                     delivered = delivered or event.kind in _DATA_KINDS
                     if self._closed:
                         return
@@ -677,6 +700,9 @@ class ServerStream(_Stream[E]):
                         yield event
             except ConnectError as e:
                 err = e
+            retry_host = self._retry_host(err, received, retried, host)
+            if retry_host is not None:
+                continue
             failures, delay = self._after_attempt(self._healthy(delivered, started), failures, err)
             if delay is None:
                 return
@@ -684,9 +710,9 @@ class ServerStream(_Stream[E]):
                 return
             self.reconnects += 1
 
-    def _attempt(self) -> Iterator[E]:
+    def _attempt(self, host: Optional[str]) -> Iterator[E]:
         request = self._http.build_request(
-            "POST", self._procedure, content=self._body(),
+            "POST", self._url(host), content=self._body(),
             headers=self._options.request_headers(), timeout=self._options.timeout(),
         )
         try:
@@ -720,9 +746,9 @@ class ServerStream(_Stream[E]):
 class AsyncServerStream(_Stream[E]):
     """Async server stream; use `async with` and `async for`."""
 
-    def __init__(self, http: httpx.AsyncClient, owns_http: bool, procedure: str, request: Dict[str, Any],
-                 decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
-        super().__init__(procedure, request, decode, options)
+    def __init__(self, http: httpx.AsyncClient, owns_http: bool, route: Optional["_Route"], procedure: str,
+                 request: Dict[str, Any], decode: Callable[[Dict[str, Any]], E], options: _Options) -> None:
+        super().__init__(route, procedure, request, decode, options)
         self._http = http
         self._owns_http = owns_http
         self._response: Optional[httpx.Response] = None
@@ -757,26 +783,36 @@ class AsyncServerStream(_Stream[E]):
 
     async def _run(self) -> AsyncGenerator[E, None]:
         failures = 0
+        retry_host: Optional[str] = None
         while True:
-            delivered = False
+            received = delivered = False
             err: Optional[ConnectError] = None
-            started, self._last_message = _clock(), None
+            host = retry_host
+            if host is None and self._route is not None:
+                # Placing a cluster may ask every region for its clusters.
+                host = await asyncio.get_running_loop().run_in_executor(None, self._route.host)
+            retried, retry_host = retry_host is not None, None
+            started, self._last_message, self._answered = _clock(), None, False
             try:
-                async for event in self._attempt():
+                async for event in self._attempt(host):
+                    received = True
                     delivered = delivered or event.kind in _DATA_KINDS
                     if self._visible(event):
                         yield event
             except ConnectError as e:
                 err = e
+            retry_host = self._retry_host(err, received, retried, host)
+            if retry_host is not None:
+                continue
             failures, delay = self._after_attempt(self._healthy(delivered, started), failures, err)
             if delay is None:
                 return
             await asyncio.sleep(delay)
             self.reconnects += 1
 
-    async def _attempt(self) -> AsyncIterator[E]:
+    async def _attempt(self, host: Optional[str]) -> AsyncIterator[E]:
         request = self._http.build_request(
-            "POST", self._procedure, content=self._body(),
+            "POST", self._url(host), content=self._body(),
             headers=self._options.request_headers(), timeout=self._options.timeout(),
         )
         try:
@@ -854,22 +890,58 @@ def _verify(config: Any) -> Any:
     return config.ssl_ca_cert or True
 
 
-def _base_url(config: Any, org_wide: bool) -> str:
-    return config.observatory_org_host if org_wide else config.observatory_host
+class _Route:
+    """Where each connection of a stream goes, decided as it opens: the
+    cluster's regional endpoint, or observatory_org_host for an org-wide watch
+    (see routing.py)."""
+
+    def __init__(self, config: Any, cluster_id: Optional[str]) -> None:
+        self._config = config
+        self._cluster_id = cluster_id
+
+    def host(self) -> str:
+        from vpcloud_client import routing
+
+        if self._cluster_id:
+            return routing.cluster_host(self._config, self._cluster_id)
+        return routing.org_host(self._config)[0]
+
+    def retry_host(self, err: ConnectError, host: str, headers: Optional[Mapping[str, str]]) -> Optional[str]:
+        """Where to open again at once after a connection to host delivered
+        nothing: for a cluster, the endpoint a misdirected error names; for an
+        org-wide watch on https://observatory.voltagepark.com, another region's
+        endpoint after a connection or TLS error, HTTP 502, 503 or 504, or
+        `unavailable` other than a read timeout. None otherwise. headers is the
+        attempt's response headers, if it got a response."""
+        from vpcloud_client import routing
+
+        if self._cluster_id:
+            if not self._config._observatory_routes_clusters():
+                return None
+            hint = routing.misdirect_hint({"details": err.details}, routing.merged_headers(err.metadata, headers))
+            if hint is None:
+                return None
+            endpoint = routing.place(self._config, self._cluster_id, hint)
+            return None if endpoint is None or routing.same_host(endpoint, host) else endpoint
+        if isinstance(err.__cause__, httpx.ReadTimeout):
+            return None
+        if not routing.is_org_endpoint(host) or not routing.fails_over(err.http_status, err.code):
+            return None
+        return routing.failover_host(routing.answering_realm(routing.merged_headers(err.metadata, headers)))
 
 
-def _sync_http(config: Any, http: Optional[httpx.Client], org_wide: bool) -> Tuple[httpx.Client, bool]:
+def _sync_http(config: Any, http: Optional[httpx.Client], cluster_id: Optional[str]) -> Tuple[httpx.Client, bool, Optional[_Route]]:
     if http is not None:
         _require_base_url(http)
-        return http, False
-    return httpx.Client(base_url=_base_url(config, org_wide), verify=_verify(config)), True
+        return http, False, None
+    return httpx.Client(verify=_verify(config)), True, _Route(config, cluster_id)
 
 
-def _async_http(config: Any, http: Optional[httpx.AsyncClient], org_wide: bool) -> Tuple[httpx.AsyncClient, bool]:
+def _async_http(config: Any, http: Optional[httpx.AsyncClient], cluster_id: Optional[str]) -> Tuple[httpx.AsyncClient, bool, Optional[_Route]]:
     if http is not None:
         _require_base_url(http)
-        return http, False
-    return httpx.AsyncClient(base_url=_base_url(config, org_wide), verify=_verify(config)), True
+        return http, False, None
+    return httpx.AsyncClient(verify=_verify(config)), True, _Route(config, cluster_id)
 
 
 def _require_base_url(http: Any) -> None:

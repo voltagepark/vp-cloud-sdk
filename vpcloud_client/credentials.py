@@ -86,21 +86,26 @@ HARBOR_REGIONS: Dict[str, HarborRegion] = {
 class ObservatoryEndpoint(NamedTuple):
     host: str
     org_metrics: bool
+    pool: bool = False
 
 
+# The org-wide endpoint: org-wide metrics, served by every pool region. It
+# never serves a cluster's metrics, logs or audit events.
 OBSERVATORY_DEFAULT_HOST = "https://observatory.voltagepark.com"
 
 # Each region's Observability API endpoint, the regional gateway that serves
 # that region's clusters (any other cluster gets 403 or a misdirection error
-# there). org_metrics: the gateway also serves org-wide metrics
-# (query_org_metrics and query_org_metrics_range);
-# otherwise those go to OBSERVATORY_DEFAULT_HOST. A region missing here uses
-# OBSERVATORY_DEFAULT_HOST for everything.
+# there). pool: the region serves OBSERVATORY_DEFAULT_HOST, and the SDK asks it
+# where your clusters are (see routing.py). org_metrics: its own endpoint
+# serves org-wide metrics (query_org_metrics, query_org_metrics_range, watch
+# without cluster_id) today, so an org-wide call can be retried there.
 OBSERVATORY_REGIONS: Dict[str, ObservatoryEndpoint] = {
-    "sea1": ObservatoryEndpoint("https://sea1.observatory.voltagepark.com", org_metrics=False),
-    "iad1": ObservatoryEndpoint(OBSERVATORY_DEFAULT_HOST, org_metrics=True),
-    "dfw2": ObservatoryEndpoint("https://dfw2.observatory.voltagepark.com", org_metrics=False),
-    "ord1": ObservatoryEndpoint("https://ord1.observatory.voltagepark.com", org_metrics=True),
+    "sea1": ObservatoryEndpoint("https://sea1.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "iad1": ObservatoryEndpoint("https://iad1.observatory.voltagepark.com", org_metrics=True, pool=True),
+    "dfw2": ObservatoryEndpoint("https://dfw2.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "ord1": ObservatoryEndpoint("https://ord1.observatory.voltagepark.com", org_metrics=True, pool=True),
+    "dfw1": ObservatoryEndpoint("https://dfw1.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "arn1": ObservatoryEndpoint("https://arn1.observatory.voltagepark.com", org_metrics=False),
 }
 
 # Beta's Observability endpoint serves its clusters and its org-wide metrics,

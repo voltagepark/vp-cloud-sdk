@@ -1,6 +1,6 @@
 # vpcloud_client.LogsAPI
 
-Per-cluster URIs and `ClustersAPI` URIs are relative to `Configuration.observatory_host`: *https://&lt;region&gt;.observatory.voltagepark.com* for sea1, dfw2 and ord1, else *https://observatory.voltagepark.com*. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, which stays on the main host for sea1 and dfw2. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
+Per-cluster URIs are relative to the regional endpoint that serves the cluster, *https://&lt;region&gt;.observatory.voltagepark.com*, or to `Configuration.observatory_host` when it is set. `ClustersAPI` URIs use `Configuration.observatory_host`. Org-wide `MetricsAPI` URIs use `Configuration.observatory_org_host`, *https://observatory.voltagepark.com* by default. `ClustersAPI.resolve_clusters()` reports the regional endpoint that serves each cluster. These APIs don't need a region, and an unknown one doesn't break them.
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------

@@ -558,7 +558,8 @@ def _assert_matches(actual, expected):
 
 @pytest.fixture
 def api_client():
-    return ApiClient(create_test_config(auto_idempotency_key=False))
+    return ApiClient(create_test_config(
+        auto_idempotency_key=False, observatory_host='https://observatory.test.example.com'))
 
 
 @pytest.mark.parametrize(
