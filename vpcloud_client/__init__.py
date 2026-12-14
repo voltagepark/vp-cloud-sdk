@@ -14,7 +14,7 @@
 """  # noqa: E501
 
 
-__version__ = "4.3.0"
+__version__ = "4.4.0"
 
 # Define package exports
 __all__ = [
@@ -131,6 +131,7 @@ __all__ = [
     "ObservatoryV1GetAuditCoverageResponse",
     "ObservatoryV1GetAuditQueryResponse",
     "ObservatoryV1GetAuditQueryResultsResponse",
+    "ObservatoryV1ListMetricNamesResponse",
     "ObservatoryV1LogsQueryResponse",
     "ObservatoryV1MetricsResult",
     "ObservatoryV1QueryRangeResponse",
@@ -271,6 +272,7 @@ from vpcloud_client.models.observatory_v1_create_audit_query_response import Obs
 from vpcloud_client.models.observatory_v1_get_audit_coverage_response import ObservatoryV1GetAuditCoverageResponse as ObservatoryV1GetAuditCoverageResponse
 from vpcloud_client.models.observatory_v1_get_audit_query_response import ObservatoryV1GetAuditQueryResponse as ObservatoryV1GetAuditQueryResponse
 from vpcloud_client.models.observatory_v1_get_audit_query_results_response import ObservatoryV1GetAuditQueryResultsResponse as ObservatoryV1GetAuditQueryResultsResponse
+from vpcloud_client.models.observatory_v1_list_metric_names_response import ObservatoryV1ListMetricNamesResponse as ObservatoryV1ListMetricNamesResponse
 from vpcloud_client.models.observatory_v1_logs_query_response import ObservatoryV1LogsQueryResponse as ObservatoryV1LogsQueryResponse
 from vpcloud_client.models.observatory_v1_metrics_result import ObservatoryV1MetricsResult as ObservatoryV1MetricsResult
 from vpcloud_client.models.observatory_v1_query_range_response import ObservatoryV1QueryRangeResponse as ObservatoryV1QueryRangeResponse

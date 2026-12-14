@@ -515,6 +515,14 @@ def test_org_wide_failures_that_are_retried_at_another_region(net, failure):
     assert net.hosts() == [APEX, IAD1]
 
 
+def test_list_metric_names_fails_over_to_an_org_metrics_region(net):
+    net.answer(APEX, (503, {"code": 14}))
+    net.answer(IAD1, (200, {"names": ["read_iops"]}))
+    with vpcloud_client.ApiClient(config(region="sea1")) as api:
+        assert vpcloud_client.MetricsAPI(api).list_metric_names().names == ["read_iops"]
+    assert net.requests == [APEX + "/v1/metric-names", IAD1 + "/v1/metric-names"]
+
+
 @pytest.mark.parametrize("failure", list(STAYS.values()), ids=list(STAYS))
 def test_org_wide_failures_that_are_not_retried(net, failure):
     net.answer(APEX, failure)

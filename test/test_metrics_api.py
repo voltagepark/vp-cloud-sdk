@@ -28,6 +28,30 @@ class TestMetricsAPI:
         config = create_test_config()
         return MetricsAPI(api_client=ApiClient(config))
 
+    def test_list_metric_names_success(self, api_instance):
+        """Test successful list_metric_names request.
+        
+        List your organization's metric names
+        """
+        # Mock successful response
+        mock_response = MockResponse(200, data=b'{"result": "success"}')
+        with patch.object(api_instance.api_client.rest_client, 'request', 
+                         return_value=mock_response):
+            # Test implementation
+            pass
+
+    def test_list_metric_names_error(self, api_instance):
+        """Test list_metric_names error handling.
+        
+        List your organization's metric names
+        """
+        # Mock error response
+        mock_response = MockResponse(400, data=b'{"error": "bad request"}')
+        with patch.object(api_instance.api_client.rest_client, 'request', 
+                         return_value=mock_response):
+            # Test error handling
+            pass
+
     def test_query_metrics_success(self, api_instance):
         """Test successful query_metrics request.
         

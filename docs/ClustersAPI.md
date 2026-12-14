@@ -24,7 +24,7 @@ from vpcloud_client.models.observatory_v1_resolve_clusters_response import Obser
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
 configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client

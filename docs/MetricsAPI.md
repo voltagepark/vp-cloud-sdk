@@ -4,11 +4,73 @@ Per-cluster URIs are relative to the regional endpoint that serves the cluster, 
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**list_metric_names**](MetricsAPI.md#list_metric_names) | **GET** /v1/metric-names | List your organization&#39;s metric names
 [**query_metrics**](MetricsAPI.md#query_metrics) | **POST** /v1/clusters/{cluster_id}/query | Run an instant PromQL query
 [**query_metrics_range**](MetricsAPI.md#query_metrics_range) | **POST** /v1/clusters/{cluster_id}/query_range | Run a range PromQL query
 [**query_org_metrics**](MetricsAPI.md#query_org_metrics) | **POST** /v1/query | Run an instant PromQL query across your organization
 [**query_org_metrics_range**](MetricsAPI.md#query_org_metrics_range) | **POST** /v1/query_range | Run a range PromQL query across your organization
 
+
+# **list_metric_names**
+> ObservatoryV1ListMetricNamesResponse list_metric_names()
+
+List your organization's metric names
+
+Lists distinct metric names seen since 00:00 UTC yesterday, in alphabetical order. Excludes Managed Kubernetes cluster metrics. A listed metric may not have a current sample.
+
+### Example
+
+* Bearer (JWT) Authentication (bearerAuth):
+
+```python
+import vpcloud_client
+from vpcloud_client.models.observatory_v1_list_metric_names_response import ObservatoryV1ListMetricNamesResponse
+from vpcloud_client.rest import ApiException
+from pprint import pprint
+
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
+configuration = vpcloud_client.Configuration()
+
+# Enter a context with an instance of the API client
+with vpcloud_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = vpcloud_client.MetricsAPI(api_client)
+
+    try:
+        # List your organization's metric names
+        api_response = api_instance.list_metric_names()
+        print("The response of MetricsAPI->list_metric_names:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling MetricsAPI->list_metric_names: %s\n" % e)
+```
+
+
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**ObservatoryV1ListMetricNamesResponse**](ObservatoryV1ListMetricNamesResponse.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **query_metrics**
 > ObservatoryV1QueryResponse query_metrics(cluster_id, query_request)
@@ -28,7 +90,7 @@ from vpcloud_client.models.query_request import QueryRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
 configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
@@ -97,7 +159,7 @@ from vpcloud_client.models.query_range_request import QueryRangeRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
 configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
@@ -166,7 +228,7 @@ from vpcloud_client.models.query_request import QueryRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
 configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client
@@ -233,7 +295,7 @@ from vpcloud_client.models.query_range_request import QueryRangeRequest
 from vpcloud_client.rest import ApiException
 from pprint import pprint
 
-# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); uses VPCLOUD_REGION's Observability endpoint.
+# Reads VPCLOUD_CLIENT_ID and VPCLOUD_CLIENT_SECRET (or ~/.voltagepark/credentials); no region needed.
 configuration = vpcloud_client.Configuration()
 
 # Enter a context with an instance of the API client

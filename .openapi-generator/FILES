@@ -99,6 +99,7 @@ docs/ObservatoryV1CreateAuditQueryResponse.md
 docs/ObservatoryV1GetAuditCoverageResponse.md
 docs/ObservatoryV1GetAuditQueryResponse.md
 docs/ObservatoryV1GetAuditQueryResultsResponse.md
+docs/ObservatoryV1ListMetricNamesResponse.md
 docs/ObservatoryV1LogsQueryResponse.md
 docs/ObservatoryV1MetricsResult.md
 docs/ObservatoryV1QueryRangeResponse.md
@@ -225,6 +226,7 @@ test/test_observatory_v1_create_audit_query_response.py
 test/test_observatory_v1_get_audit_coverage_response.py
 test/test_observatory_v1_get_audit_query_response.py
 test/test_observatory_v1_get_audit_query_results_response.py
+test/test_observatory_v1_list_metric_names_response.py
 test/test_observatory_v1_logs_query_response.py
 test/test_observatory_v1_metrics_result.py
 test/test_observatory_v1_query_range_response.py
@@ -355,6 +357,7 @@ vpcloud_client/models/observatory_v1_create_audit_query_response.py
 vpcloud_client/models/observatory_v1_get_audit_coverage_response.py
 vpcloud_client/models/observatory_v1_get_audit_query_response.py
 vpcloud_client/models/observatory_v1_get_audit_query_results_response.py
+vpcloud_client/models/observatory_v1_list_metric_names_response.py
 vpcloud_client/models/observatory_v1_logs_query_response.py
 vpcloud_client/models/observatory_v1_metrics_result.py
 vpcloud_client/models/observatory_v1_query_range_response.py

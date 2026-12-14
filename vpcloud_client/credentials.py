@@ -97,8 +97,9 @@ OBSERVATORY_DEFAULT_HOST = "https://observatory.voltagepark.com"
 # that region's clusters (any other cluster gets 403 or a misdirection error
 # there). pool: the region serves OBSERVATORY_DEFAULT_HOST, and the SDK asks it
 # where your clusters are (see routing.py). org_metrics: its own endpoint
-# serves org-wide metrics (query_org_metrics, query_org_metrics_range, watch
-# without cluster_id) today, so an org-wide call can be retried there.
+# serves org-wide metrics (list_metric_names, query_org_metrics,
+# query_org_metrics_range, watch without cluster_id) today, so an org-wide call
+# can be retried there.
 OBSERVATORY_REGIONS: Dict[str, ObservatoryEndpoint] = {
     "sea1": ObservatoryEndpoint("https://sea1.observatory.voltagepark.com", org_metrics=False, pool=True),
     "iad1": ObservatoryEndpoint("https://iad1.observatory.voltagepark.com", org_metrics=True, pool=True),

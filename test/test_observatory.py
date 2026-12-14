@@ -100,6 +100,20 @@ def test_observatory_calls_get_their_own_audience_and_host(wire):
     assert {r["auth"] for r in observatory} == {f"Bearer tok[{PROD}|{OBS}]"}
 
 
+@pytest.mark.parametrize("payload", [{"names": ["read_iops", "write_iops"]}, {"names": []}, {}])
+def test_list_metric_names(wire, payload):
+    wire["responses"]["/v1/metric-names"] = payload
+    with vpcloud_client.ApiClient(obs_config()) as api:
+        response = vpcloud_client.MetricsAPI(api).list_metric_names()
+
+    assert response.names == payload.get("names")
+    assert wire["resolves"] == []
+    assert wire["requests"] == [{
+        "method": "GET", "url": OBS + "/v1/metric-names",
+        "auth": f"Bearer tok[{PROD}|{OBS}]", "body": None,
+    }]
+
+
 def test_one_token_per_audience(wire):
     config = vpcloud_client.Configuration(client_id="cid", client_secret="secret", region="sea1")
     query(config)
@@ -593,6 +607,7 @@ def observatory_urls(wire, config):
         vpcloud_client.LogsAPI(api).query_logs("c-1", LogsQueryRequest(query="error"))
         vpcloud_client.KubernetesAuditAPI(api).get_audit_coverage("c-1")
         vpcloud_client.ClustersAPI(api).resolve_clusters()
+        vpcloud_client.MetricsAPI(api).list_metric_names()
         vpcloud_client.MetricsAPI(api).query_org_metrics(QueryRequest(query="up"))
         vpcloud_client.MetricsAPI(api).query_org_metrics_range(QueryRangeRequest(
             query="up", start=end - datetime.timedelta(hours=1), end=end, step="60s"))
@@ -605,6 +620,7 @@ def routed(per_cluster, org_wide):
         per_cluster + "/v1/clusters/c-1/logs/query",
         per_cluster + "/v1/clusters/c-1/audit/coverage",
         per_cluster + "/v1/clusters",
+        org_wide + "/v1/metric-names",
         org_wide + "/v1/query",
         org_wide + "/v1/query_range",
     ]

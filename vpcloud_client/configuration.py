@@ -40,7 +40,7 @@ from vpcloud_client.routing import PlacementCache, is_org_endpoint
 # Observatory operations that span the organization rather than one cluster.
 # They go to Configuration.observatory_org_host; a per-cluster operation goes
 # to its cluster's region (routing.py), and resolve_clusters to observatory_host.
-OBSERVATORY_ORG_WIDE_PATHS = frozenset({"/v1/query", "/v1/query_range"})
+OBSERVATORY_ORG_WIDE_PATHS = frozenset({"/v1/metric-names", "/v1/query", "/v1/query_range"})
 
 JSON_SCHEMA_VALIDATION_KEYWORDS = {
     'multipleOf', 'maximum', 'exclusiveMaximum',
@@ -825,7 +825,7 @@ class Configuration:
                "OS: {env}\n"\
                "Python Version: {pyversion}\n"\
                "Version of the API: 1.0.0\n"\
-               "SDK Package Version: 4.3.0".\
+               "SDK Package Version: 4.4.0".\
                format(env=sys.platform, pyversion=sys.version)
 
     def get_host_settings(self) -> List[HostSetting]:
@@ -989,8 +989,7 @@ class Configuration:
 
     @property
     def observatory_org_host(self) -> str:
-        """Base URL for org-wide metrics: query_org_metrics, query_org_metrics_range
-        and watch without cluster_id.
+        """Base URL for org-wide metric names, queries and watches without a cluster_id.
 
         observatory_org_host if set (argument or VPCLOUD_OBSERVATORY_ORG_HOST),
         else https://beta.observatory.voltagepark.com when Observatory tokens
