@@ -391,12 +391,24 @@ def test_harbor_token_is_never_sent(monkeypatch, tmp_path):
     assert handler.requests == []
 
 
-def test_token_is_fetched_per_connect():
+TOKEN_EXPIRED_DETAIL = {
+    "type": "google.rpc.ErrorInfo",
+    "value": "",
+    "debug": {"reason": "token_expired", "domain": "observatory.voltagepark.com"},
+}
+
+
+@pytest.mark.parametrize("error", [
+    {"code": "unavailable", "message": "draining"},
+    {"code": "unauthenticated", "message": "session jwt expired", "details": [TOKEN_EXPIRED_DETAIL]},
+    {"code": "unauthenticated", "message": "caller access token expired; reopen the stream with a fresh token"},
+])
+def test_token_is_fetched_per_connect(error):
     tokens = iter(["Bearer t1", "Bearer t2"])
     cfg = config()
     cfg.auth_settings = lambda service=None: {"bearerAuth": {"value": next(tokens)}}
     handler = Recorder(
-        stream_response(envelope(SAMPLES) + end_stream(error={"code": "unavailable", "message": "draining"})),
+        stream_response(envelope(SAMPLES) + end_stream(error=error)),
         stream_response(end_stream(error={"code": "unavailable", "message": "draining"})),
     )
     with pytest.raises(ConnectError):
@@ -412,6 +424,37 @@ def test_token_is_fetched_per_connect():
             )
         )
     assert [r.headers["authorization"] for r in handler.requests] == ["Bearer t1", "Bearer t2"]
+    assert handler.bodies()[1]["cursor"] == SAMPLES["cursor"]
+
+
+@pytest.mark.parametrize("error", [
+    {"code": "unauthenticated", "message": "invalid API token"},
+    {
+        "code": "unauthenticated",
+        "message": "invalid API token",
+        "details": [
+            {"type": "google.rpc.ErrorInfo", "debug": {"reason": "invalid_token", "domain": "observatory.voltagepark.com"}}
+        ],
+    },
+    {
+        "code": "unauthenticated",
+        "message": "invalid API token",
+        "details": [{"type": "google.rpc.ErrorInfo", "debug": {"reason": "token_expired", "domain": "other.example"}}],
+    },
+    {
+        "code": "unauthenticated",
+        "message": "invalid API token",
+        "details": [
+            {"type": "google.rpc.DebugInfo", "debug": {"reason": "token_expired", "domain": "observatory.voltagepark.com"}}
+        ],
+    },
+    {"code": "permission_denied", "message": "no", "details": [TOKEN_EXPIRED_DETAIL]},
+])
+def test_invalid_credentials_do_not_reconnect(error):
+    handler = Recorder(stream_response(end_stream(error=error)))
+    with pytest.raises(ConnectError):
+        list(open_watch(handler, reconnect=True, reconnect_backoff=0))
+    assert len(handler.requests) == 1
 
 
 def test_streaming_timeout_is_a_read_timeout_not_a_total():
@@ -787,11 +830,39 @@ def test_quiet_changes_watch_runs_past_six_lifetimes():
     assert handler.bodies()[0]["mode"] == "WATCH_MODE_CHANGES"
 
 
-def test_quiet_tail_runs_past_six_lifetimes():
-    line = stream_response(
-        envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
-    )
-    handler = Recorder(*quiet_lifetimes({"heartbeat": {}}), line)
+class QuietTail(Recorder):
+    start = datetime.datetime(2026, 10, 21, 5, tzinfo=UTC)
+
+    def __call__(self, request):
+        attempt = len(self.requests)
+        self.requests.append(request)
+        body = self.bodies()[-1]
+        now = self.start + datetime.timedelta(minutes=30 * attempt)
+        field = "cursor" if body.get("cursor") else "since"
+        resume = body.get(field)
+        if resume and datetime.datetime.fromisoformat(resume.replace("Z", "+00:00")) < now - datetime.timedelta(hours=1):
+            error = {"code": "invalid_argument", "message": f"{field} must be within the last 1h0m0s"}
+            return stream_response(end_stream(error=error))
+        if attempt:
+            assert body["cursor"] == self.watermark
+        if attempt == QUIET_LIFETIMES:
+            return stream_response(envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream())
+        self.watermark = (now + datetime.timedelta(minutes=29, seconds=45)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        error = None
+        if attempt == 3:
+            error = {
+                "code": "unauthenticated",
+                "message": "caller access token expired; reopen the stream with a fresh token",
+                "details": [TOKEN_EXPIRED_DETAIL],
+            }
+        return stream_response(envelope({"heartbeat": {}, "cursor": self.watermark}) + end_stream(error=error))
+
+
+@pytest.mark.parametrize("start", [None, "cursor", "since"])
+def test_quiet_tail_runs_past_six_lifetimes(start):
+    handler = QuietTail()
+    old = handler.start - datetime.timedelta(minutes=55)
+    kwargs = {"cursor": old.isoformat()} if start == "cursor" else {"since": old if start else None}
     with tail(
         config(),
         "*",
@@ -799,6 +870,7 @@ def test_quiet_tail_runs_past_six_lifetimes():
         reconnect=True,
         reconnect_backoff=0,
         http=sync_http(handler),
+        **kwargs,
     ) as stream:
         event = next(stream)
     assert event.line == LINE
@@ -1217,10 +1289,7 @@ def test_async_quiet_streams_run_past_six_lifetimes(async_sleeps, kind):
             http=async_http(handler),
         )
     else:
-        data = stream_response(
-            envelope({"lineJson": b64json(LINE), "cursor": LINE["_time"]}) + end_stream()
-        )
-        handler = Recorder(*quiet_lifetimes({"heartbeat": {}}), data)
+        handler = QuietTail()
         stream = atail(
             config(),
             "*",
@@ -1241,7 +1310,7 @@ def test_async_quiet_streams_run_past_six_lifetimes(async_sleeps, kind):
     bodies = handler.bodies()
     if kind == "tail":
         assert "since" not in bodies[0]
-        assert len({b["since"] for b in bodies[1:]}) == 1
+        assert len({b["cursor"] for b in bodies[1:]}) == QUIET_LIFETIMES
     else:
         assert not any("since" in b for b in bodies)
 

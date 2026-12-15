@@ -94,6 +94,26 @@ RECONNECT_CODES = frozenset({"unavailable"})
 server ends a stream with unavailable when a replica drains; broken
 connections and read timeouts surface as unavailable too."""
 
+_TOKEN_EXPIRED = "caller access token expired; reopen the stream with a fresh token"
+_TOKEN_EXPIRED_REASON = "token_expired"
+_ERROR_DOMAIN = "observatory.voltagepark.com"
+_ERROR_INFO_TYPES = frozenset({"google.rpc.ErrorInfo", "type.googleapis.com/google.rpc.ErrorInfo"})
+
+
+def _is_token_expired(err: "ConnectError") -> bool:
+    if err.code != "unauthenticated":
+        return False
+    for detail in err.details:
+        if not isinstance(detail, dict):
+            continue
+        detail_type = detail["type"] if "type" in detail else detail.get("@type")
+        if detail_type is not None and detail_type not in _ERROR_INFO_TYPES:
+            continue
+        info = detail.get("debug") if isinstance(detail.get("debug"), dict) else detail
+        if info.get("reason") == _TOKEN_EXPIRED_REASON and info.get("domain") == _ERROR_DOMAIN:
+            return True
+    return err.message == _TOKEN_EXPIRED
+
 _DATA_KINDS = frozenset({"samples", "change", "line"})
 """Event kinds that deliver data. An attempt that ends in an error counts
 toward max_reconnect_attempts unless it yielded one of these, or kept
@@ -209,7 +229,8 @@ class TailEvent:
 
     Attributes:
         kind: "line", "heartbeat", or "unknown" (inspect `raw`).
-        cursor: the line's `_time`, used to resume. Empty on heartbeats.
+        cursor: inclusive resume timestamp. Heartbeats can advance it even
+            when skipped. Empty until the server has a resume point.
         line: the decoded log line, normally a dict of fields (`_time`,
             `_msg`, `_stream`, ...).
         raw: the message as received.
@@ -268,8 +289,8 @@ def watch(
         cursor: resume from this cursor, for example a previous
             `stream.cursor`.
         include_heartbeats: also yield heartbeat events (skipped by default).
-        reconnect: resume from the last cursor when the stream ends at its
-            maximum lifetime, the server drains, or the connection breaks.
+        reconnect: resume with current credentials after the maximum lifetime,
+            token expiry, a server drain, or a broken connection.
         max_reconnect_attempts: consecutive reconnects that end in an error
             without delivering data (heartbeats don't count) before that error
             is raised. Data, a clean end such as the server's maximum
@@ -323,12 +344,13 @@ def tail(
         query: LogsQL, sent as written.
         cluster_id: the cluster whose logs to tail.
         since: start from this time (timezone-aware) rather than now.
-        cursor: resume after this cursor, for example a previous `stream.cursor`.
+        cursor: resume at this cursor, for example a previous `stream.cursor`.
 
     The other arguments are as for `watch`. A resumed tail starts at the
     cursor's timestamp, so lines sharing it may be delivered again; dedupe on
-    `_time` + `_stream_id` if that matters. Until its first line arrives, a
-    tail without `since` reconnects from when it first opened.
+    `_time` + `_stream_id` if that matters. Heartbeats update `stream.cursor`
+    even when hidden. Before the first cursor, a tail without `since` reconnects
+    from when it first opened. Starts older than one hour are rejected.
     """
     config = _configuration(client)
     request = _tail_request(query, cluster_id, since, cursor)
@@ -487,9 +509,7 @@ class _Stream(Generic[E]):
         if self.cursor:
             request["cursor"] = self.cursor
         elif self._procedure == TAIL_PROCEDURE and "since" not in request:
-            # Tail heartbeats carry no cursor. Until a line arrives, reopen
-            # from when the tail first opened, so lines logged while it
-            # reconnected aren't skipped.
+            # Until a line or heartbeat supplies a cursor, preserve the original start.
             if self._opened_at is None:
                 self._opened_at = rfc3339(datetime.datetime.now(datetime.timezone.utc))
             else:
@@ -573,7 +593,7 @@ class _Stream(Generic[E]):
             if err is not None:
                 raise err
             return failures, None
-        if err is not None and err.code not in RECONNECT_CODES:
+        if err is not None and err.code not in RECONNECT_CODES and not _is_token_expired(err):
             raise err
         if err is None or healthy:
             # A clean end such as the server's maximum lifetime, data, or a
