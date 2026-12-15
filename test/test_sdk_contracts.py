@@ -380,9 +380,12 @@ class TestGeneratedModels:
         assert_round_trip(model_cls, instance.to_dict())
 
     def test_missing_required_field_is_rejected(self, model_cls):
-        required = required_aliases(model_cls)
+        # from_dict fills a required field the spec gives a default.
+        defaulted = re.findall(
+            r'obj\.get\("([^"]+)"\) is not None else (?!None)', inspect.getsource(model_cls.from_dict))
+        required = [alias for alias in required_aliases(model_cls) if alias not in defaulted]
         if not required:
-            pytest.skip('no required fields')
+            pytest.skip('no required fields without a default')
         data = build_model(model_cls, include_optional=False).to_dict()
         data.pop(required[0], None)
         with pytest.raises(ValidationError):
@@ -600,7 +603,8 @@ class TestGeneratedOperations:
 
         query = parse_qs(parts.query)
         for alias, arg in spec['query_params'].items():
-            assert query[alias] == [str(to_wire(args[arg]))]
+            value = to_wire(args[arg])
+            assert query[alias] == [str(value).lower() if isinstance(value, bool) else str(value)]
 
         for arg, header in spec['header_params'].items():
             assert kwargs['headers'][header] == str(args[arg])

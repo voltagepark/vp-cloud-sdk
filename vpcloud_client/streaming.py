@@ -39,6 +39,7 @@ import random
 import re
 import socket
 import struct
+import sys
 import threading
 import time
 from collections.abc import Iterable, Mapping
@@ -696,6 +697,10 @@ class ServerStream(_Stream[E]):
                 # socket.socket's own shutdown, also for an SSLSocket, whose
                 # override would drop its TLS state under the reading thread.
                 socket.socket.shutdown(sock, socket.SHUT_RDWR)
+                if sys.platform == "win32":
+                    # There a shutdown does not wake a read that is already
+                    # waiting; closing the handle does.
+                    socket.close(sock.detach())
                 return
             except OSError:
                 pass
