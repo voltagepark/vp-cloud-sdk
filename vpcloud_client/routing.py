@@ -56,7 +56,7 @@ from urllib.parse import urlparse
 
 import urllib3
 
-from vpcloud_client.credentials import OBSERVATORY_DEFAULT_HOST, OBSERVATORY_REGIONS
+from vpcloud_client.credentials import OBSERVATORY_DEFAULT_HOST, OBSERVATORY_ORG_WATCH_SITES, OBSERVATORY_REGIONS
 
 __all__ = (
     "FAILOVER_STATUSES",
@@ -573,16 +573,18 @@ def _error_code(data: Any) -> Any:
     return data.get("code") if isinstance(data, dict) else None
 
 
-def failover_host(exclude_site: str = "") -> Optional[str]:
+def failover_host(exclude_site: str = "", watch: bool = False) -> Optional[str]:
     """Another region's endpoint for an org-wide call that
     https://observatory.voltagepark.com couldn't answer: one of the regions
-    that serve org-wide metrics, other than exclude_site (the region that
-    answered, when it said)."""
+    that serve org-wide queries, or org-wide watches when watch is set,
+    other than exclude_site (the region that answered, when it said)."""
     exclude = exclude_site.strip().lower()
     candidates = [
         endpoint.host
         for site, endpoint in OBSERVATORY_REGIONS.items()
-        if endpoint.pool and endpoint.org_metrics and site != exclude
+        if endpoint.pool
+        and (site in OBSERVATORY_ORG_WATCH_SITES if watch else endpoint.org_metrics)
+        and site != exclude
     ]
     return _choice(candidates) if candidates else None
 

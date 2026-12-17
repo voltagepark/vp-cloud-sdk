@@ -699,7 +699,7 @@ def test_unknown_env_or_file_region_uses_the_default_endpoint(wire, monkeypatch,
         config.region
 
 
-def test_org_wide_host_skips_a_regional_endpoint_without_org_metrics(wire):
+def test_org_wide_host_ignores_the_region(wire):
     config = obs_config(region="sea1")
     assert (config.observatory_host, config.observatory_org_host) == (SEA1_OBS, OBS)
 

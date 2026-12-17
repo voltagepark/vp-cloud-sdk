@@ -952,7 +952,7 @@ class _Route:
             return None
         if not routing.is_org_endpoint(host) or not routing.fails_over(err.http_status, err.code):
             return None
-        return routing.failover_host(routing.answering_realm(routing.merged_headers(err.metadata, headers)))
+        return routing.failover_host(routing.answering_realm(routing.merged_headers(err.metadata, headers)), watch=True)
 
 
 def _sync_http(config: Any, http: Optional[httpx.Client], cluster_id: Optional[str]) -> Tuple[httpx.Client, bool, Optional[_Route]]:

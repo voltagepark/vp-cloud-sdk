@@ -35,7 +35,8 @@ DFW1 = "https://dfw1.observatory.voltagepark.com"
 DFW2 = "https://dfw2.observatory.voltagepark.com"
 ARN1 = "https://arn1.observatory.voltagepark.com"
 POOL = [SEA1, IAD1, DFW2, ORD1, DFW1]
-SERVES_ORG_WIDE = {IAD1, ORD1}
+SERVES_ORG_WIDE = {SEA1, IAD1, DFW2, ORD1, DFW1}
+SERVES_ORG_WATCH = SERVES_ORG_WIDE - {DFW1}
 START = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
 END = START + datetime.timedelta(hours=1)
 
@@ -512,15 +513,15 @@ def test_org_wide_failures_that_are_retried_at_another_region(net, failure):
     net.answer(APEX, failure)
     with vpcloud_client.ApiClient(config()) as api:
         org_query(api)
-    assert net.hosts() == [APEX, IAD1]
+    assert net.hosts() == [APEX, DFW1]
 
 
 def test_list_metric_names_fails_over_to_an_org_metrics_region(net):
     net.answer(APEX, (503, {"code": 14}))
-    net.answer(IAD1, (200, {"names": ["read_iops"]}))
+    net.answer(DFW1, (200, {"names": ["read_iops"]}))
     with vpcloud_client.ApiClient(config(region="sea1")) as api:
         assert vpcloud_client.MetricsAPI(api).list_metric_names().names == ["read_iops"]
-    assert net.requests == [APEX + "/v1/metric-names", IAD1 + "/v1/metric-names"]
+    assert net.requests == [APEX + "/v1/metric-names", DFW1 + "/v1/metric-names"]
 
 
 @pytest.mark.parametrize("failure", list(STAYS.values()), ids=list(STAYS))
@@ -534,19 +535,19 @@ def test_org_wide_failures_that_are_not_retried(net, failure):
 
 def test_org_wide_failover_happens_once(net):
     net.answer(APEX, (503, {"code": 14}))
-    net.answer(IAD1, (503, {"code": 14}))
+    net.answer(DFW1, (503, {"code": 14}))
     with vpcloud_client.ApiClient(config()) as api:
         with pytest.raises(ApiException) as err:
             org_query(api)
     assert err.value.status == 503
-    assert net.hosts() == [APEX, IAD1]
+    assert net.hosts() == [APEX, DFW1]
 
 
 def test_org_wide_failover_skips_the_region_that_answered(net):
-    net.answer(APEX, (503, {"code": 14}, {routing.REALM_HEADER: "iad1"}))
+    net.answer(APEX, (503, {"code": 14}, {routing.REALM_HEADER: "dfw1"}))
     with vpcloud_client.ApiClient(config()) as api:
         org_query(api)
-    assert net.hosts() == [APEX, ORD1]
+    assert net.hosts() == [APEX, DFW2]
 
 
 def test_org_wide_failover_goes_only_to_regions_that_serve_org_wide_metrics(net, monkeypatch):
@@ -558,13 +559,35 @@ def test_org_wide_failover_goes_only_to_regions_that_serve_org_wide_metrics(net,
     assert seen == [sorted(SERVES_ORG_WIDE)]
 
 
+def test_an_org_wide_watch_fails_over_only_to_regions_that_serve_org_wide_watches(net, monkeypatch):
+    seen = []
+    monkeypatch.setattr(routing, "_choice", lambda candidates: seen.append(sorted(candidates)) or candidates[0])
+    net.answer(APEX, httpx.ConnectError("refused"))
+    list(watch(config(region="dfw2"), "up"))
+    assert seen == [sorted(SERVES_ORG_WATCH)]
+    assert DFW1 not in net.hosts()
+
+
+@pytest.mark.parametrize("site", ["dfw1", "arn1"])
+def test_regions_that_dont_serve_org_wide_watches_are_never_watch_failover_hosts(site):
+    endpoint = routing.OBSERVATORY_REGIONS[site].host
+    for _ in range(50):
+        assert routing.failover_host(watch=True) != endpoint
+    assert routing.failover_host("iad1", watch=True) in SERVES_ORG_WATCH - {IAD1}
+
+
+def test_observatory_endpoint_keeps_its_three_fields():
+    # Callers may unpack OBSERVATORY_REGIONS values as (host, org_metrics, pool).
+    assert vpcloud_client.credentials.ObservatoryEndpoint._fields == ("host", "org_metrics", "pool")
+
+
 def test_org_wide_failover_follows_the_retry_strategy(net, monkeypatch):
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     net.answer(APEX, (503, {"code": 14}), (503, {"code": 14}))
     cfg = config(retry_strategy=RetryStrategy(max_retries=1, jitter=False))
     with vpcloud_client.ApiClient(cfg) as api:
         org_query(api)
-    assert net.hosts() == [APEX, APEX, IAD1]
+    assert net.hosts() == [APEX, APEX, DFW1]
 
 
 @pytest.mark.parametrize("kwargs", [
@@ -602,10 +625,10 @@ SAMPLES = {"samples": {"name": "q0", "result": {"resultType": "vector", "resultJ
 ], ids=["connection", "TLS", "502", "503", "504", "unavailable"])
 def test_an_org_wide_watch_that_cant_open_opens_once_at_another_region(net, failure):
     net.answer(APEX, failure)
-    net.answer(IAD1, stream_response(envelope(SAMPLES) + end_stream()))
+    net.answer(DFW2, stream_response(envelope(SAMPLES) + end_stream()))
     events = list(watch(config(), "up"))
     assert [event.cursor for event in events] == ["v1:7"]
-    assert net.hosts() == [APEX, IAD1]
+    assert net.hosts() == [APEX, DFW2]
 
 
 @pytest.mark.parametrize("failure,code", [
@@ -628,42 +651,42 @@ def test_an_org_wide_watch_is_not_retried_elsewhere_after_a_read_timeout(net, re
     with pytest.raises(ConnectError) as err:
         list(watch(config(), "up", reconnect=reconnect, reconnect_backoff=0, max_reconnect_attempts=0))
     assert err.value.code == "unavailable"
-    assert IAD1 not in net.hosts() and ORD1 not in net.hosts()
+    assert set(net.hosts()) == {APEX}
 
 
 @pytest.mark.parametrize("trailers,headers", [
-    ({"x-observatory-realm": ["iad1"]}, None),
-    (None, {routing.REALM_HEADER: "iad1"}),
+    ({"x-observatory-realm": ["dfw2"]}, None),
+    (None, {routing.REALM_HEADER: "dfw2"}),
 ], ids=["trailer", "header"])
 def test_an_org_wide_watch_ending_unavailable_fails_over_away_from_the_realm_that_answered(net, trailers, headers):
     error = {"code": "unavailable", "message": "draining"}
     end = envelope({"error": error, **({"metadata": trailers} if trailers else {})}, flags=0x02)
     net.answer(APEX, stream_response(end, headers={"content-type": "application/connect+json", **(headers or {})}))
     list(watch(config(), "up"))
-    assert net.hosts() == [APEX, ORD1]
+    assert net.hosts() == [APEX, IAD1]
 
 
 def test_org_wide_failover_after_the_retry_strategy_skips_the_region_that_answered(net, monkeypatch):
     monkeypatch.setattr("time.sleep", lambda seconds: None)
-    failure = (503, {"code": 14}, {routing.REALM_HEADER: "iad1"})
+    failure = (503, {"code": 14}, {routing.REALM_HEADER: "dfw1"})
     net.answer(APEX, failure, failure)
     cfg = config(retry_strategy=RetryStrategy(max_retries=1, jitter=False))
     with vpcloud_client.ApiClient(cfg) as api:
         org_query(api)
-    assert net.hosts() == [APEX, APEX, ORD1]
+    assert net.hosts() == [APEX, APEX, DFW2]
 
 
 def test_an_org_wide_watch_reopen_resumes_its_cursor_at_another_region(net):
     net.answer(APEX, stream_response(envelope(SAMPLES) + end_stream({"code": "unavailable", "message": "max lifetime"})))
     net.answer(APEX, httpx.ConnectError("refused"))
     # A clean end always reconnects, so a failed reconnect ends the stream.
-    net.answer(IAD1, httpx.ConnectError("refused"))
+    net.answer(DFW2, httpx.ConnectError("refused"))
     with watch(config(), "up", reconnect=True, reconnect_backoff=0, max_reconnect_attempts=0) as stream:
         events = iter(stream)
         assert next(events).cursor == "v1:7"
         with pytest.raises(ConnectError):
             next(events)
-    assert net.hosts() == [APEX, APEX, IAD1]
+    assert net.hosts() == [APEX, APEX, DFW2]
     assert [body.get("cursor") for body in net.stream_bodies] == [None, "v1:7", "v1:7"]
 
 
@@ -675,7 +698,7 @@ def test_an_async_org_wide_watch_fails_over_too(net):
             return [event async for event in stream]
 
     assert asyncio.run(run()) == []
-    assert net.hosts() == [APEX, IAD1]
+    assert net.hosts() == [APEX, DFW2]
 
 
 # REQ-9: org_metrics asks a named region's endpoint and labels the result.

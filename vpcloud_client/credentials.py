@@ -97,17 +97,21 @@ OBSERVATORY_DEFAULT_HOST = "https://observatory.voltagepark.com"
 # that region's clusters (any other cluster gets 403 or a misdirection error
 # there). pool: the region serves OBSERVATORY_DEFAULT_HOST, and the SDK asks it
 # where your clusters are (see routing.py). org_metrics: its own endpoint
-# serves org-wide metrics (list_metric_names, query_org_metrics,
-# query_org_metrics_range, watch without cluster_id) today, so an org-wide call
-# can be retried there.
+# serves org-wide queries (list_metric_names, query_org_metrics,
+# query_org_metrics_range) today, so one can be retried there.
 OBSERVATORY_REGIONS: Dict[str, ObservatoryEndpoint] = {
-    "sea1": ObservatoryEndpoint("https://sea1.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "sea1": ObservatoryEndpoint("https://sea1.observatory.voltagepark.com", org_metrics=True, pool=True),
     "iad1": ObservatoryEndpoint("https://iad1.observatory.voltagepark.com", org_metrics=True, pool=True),
-    "dfw2": ObservatoryEndpoint("https://dfw2.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "dfw2": ObservatoryEndpoint("https://dfw2.observatory.voltagepark.com", org_metrics=True, pool=True),
     "ord1": ObservatoryEndpoint("https://ord1.observatory.voltagepark.com", org_metrics=True, pool=True),
-    "dfw1": ObservatoryEndpoint("https://dfw1.observatory.voltagepark.com", org_metrics=False, pool=True),
+    "dfw1": ObservatoryEndpoint("https://dfw1.observatory.voltagepark.com", org_metrics=True, pool=True),
     "arn1": ObservatoryEndpoint("https://arn1.observatory.voltagepark.com", org_metrics=False),
 }
+
+# The regions whose endpoint also serves watch without cluster_id, so an
+# org-wide watch can be opened there; dfw1 doesn't serve watch yet. A set
+# rather than an ObservatoryEndpoint field, so the tuple keeps its shape.
+OBSERVATORY_ORG_WATCH_SITES = frozenset({"sea1", "iad1", "dfw2", "ord1"})
 
 # Beta's Observability endpoint serves its clusters and its org-wide metrics,
 # with tokens from beta's Auth0 tenant.
